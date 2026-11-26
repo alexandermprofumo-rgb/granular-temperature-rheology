@@ -16,11 +16,16 @@ neither resamples packings: replicas drawn from a fitted curve reproduce that
 curve's seed by construction.  With two or three packings per cell a bootstrap
 over packings has too few blocks to be worth running, but the same information
 is available directly.  Fitting each packing separately gives a difference whose
-expected size is known: if the quoted error sigma is honest, then
+expected size is known: if the quoted errors sigma_1 and sigma_2 of the two
+single-packing fits are honest, then
 
-    z = (n_1 - n_2) / (sqrt(2) * sigma)
+    z = (n_1 - n_2) / sqrt(sigma_1**2 + sigma_2**2)
 
-is standard normal across cells.  A width above one means the errors are
+is standard normal across cells.  (Corrected 2026-11-26: the first version
+divided by sqrt(2) times the error of the fit that pools ALL packings, which is
+smaller than either single-packing error, so it overstated the spread and gave
+RMS 1.23.  Pairs within a cell of three packings share a packing, so the pairs
+are not fully independent.)  A width above one means the errors are
 understated by the factor reported, and the headline significances should be
 divided by it.  This is the cheapest honest test of the point at issue, and it
 uses no data the project does not already have.
@@ -124,13 +129,15 @@ def main():
                     continue
                 q = fit(sub, k, zmin)
                 if q:
-                    per[s] = q['n']
+                    e = float(np.hypot(q.get('tot', np.nan), q.get('sys_deg', 0.0)))
+                    per[s] = (q['n'], e)
             if len(per) >= 2:
                 v = list(per.values())
                 for i in range(len(v)):
                     for j in range(i + 1, len(v)):
-                        if tot > 0:
-                            zs.append((v[i] - v[j]) / (np.sqrt(2) * tot))
+                        d = float(np.hypot(v[i][1], v[j][1]))
+                        if d > 0:
+                            zs.append((v[i][0] - v[j][0]) / d)
 
     print('\n' + '=' * 100)
     print('WHICH ERROR COMPONENT DOMINATES, AND WHERE')
@@ -163,16 +170,12 @@ def main():
         return 0
     a = np.array(zs)
     print(f'  {len(a)} packing pairs across both dimensions.')
-    print(f'  z = (n_i - n_j)/(sqrt(2) sigma):  mean {a.mean():+.2f}, '
+    print(f'  z = (n_i - n_j)/sqrt(sigma_i^2 + sigma_j^2):  mean {a.mean():+.2f}, '
           f'RMS {np.sqrt((a**2).mean()):.2f}, max |z| {np.abs(a).max():.2f}')
     r = float(np.sqrt((a ** 2).mean()))
-    if r <= 1.3:
-        print('  The quoted errors cover the spread between packings.  No')
-        print('  inflation is indicated.')
-    else:
-        print(f'  The spread exceeds the quoted errors by a factor {r:.2f}.')
-        print(f'  Significances built on these errors should be divided by')
-        print(f'  {r:.2f} until more packings are run.')
+    print(f'  RMS z = {r:.2f}; an honest error model gives 1, with a sampling')
+    print(f'  error of about {1/np.sqrt(2*len(a)):.2f} on that RMS (optimistic, since')
+    print('  pairs within a cell share packings).')
     return 0
 
 
