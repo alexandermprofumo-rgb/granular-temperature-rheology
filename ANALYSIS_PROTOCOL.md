@@ -346,3 +346,50 @@ section 5.3 separability result -- the title claim -- sits on identical data
 before and after. Applied uniformly across all nine analysis entry points, not
 because the data changes outside `steady2d` but because two analyses gating the
 same runs differently is the inconsistency the second audit caught twice.
+
+## Amendment 8 — 2026-11-27. Campaigns added in November, and a restitution follow-up added after seeing a result
+
+Written 2026-11-27, after the results of 8a were read (the µg = 0.3 size scan
+on 2026-11-26, the rest on 2026-11-27). Nothing earlier in this
+document has been altered, and the sections that existed before keep exactly
+their original runs, so their verdicts are unchanged.
+
+**8a. Queued 2026-11-26, each before any of its data existed.** Each uses the statistic and threshold of the section it extends
+and is reported separately from it. None has a prediction on record.
+
+- Finite size at µg = 0.3, N = 1000/2000/8000 against the production 4000
+  (`run_finite_size_mu03.sh`). Reported as 5.1b.
+- Frictional sizes to N = 16000 at µg = 0.15, 0.3 and 1 (`run_gaps_overnight.sh`).
+  Reported as 5.1c.
+- Restitution e = 0.1/0.5/0.9 at µg = 0.3 (`run_gaps_overnight.sh`). Reported
+  as 5.2b.
+- Velocity profiles at µg = 1 (`run_gaps_overnight.sh`), the friction
+  `run_velprofile.sh` did not cover. A check of uniform shear, with no test
+  statistic.
+- 3D finite size, N = 2000/8000/16000 against the production 4000, at µg = 0
+  and 0.3 (`run_size3d.sh`), with the statistic of §5.1. In progress when this
+  was written.
+
+Results: 5.1b passes (0.3σ), and 5.1c passes at all three frictions (0.1σ,
+0.1σ, 0.9σ). 5.2b **fails**: the slope of n against e is 2.7σ from zero, and
+all of it comes from e = 0.9 (n = 0.155 ± 0.006 at e = 0.1, 0.153 ± 0.017 at
+0.5, 0.202 ± 0.014 at 0.9). Refitting all three cells on the six bath
+temperatures they share still gives 2.5σ, so the failure is not caused by
+e = 0.9 losing its two coldest temperatures to unjamming. The planned §5.2
+still passes at µg = 0 and 0.15.
+
+**8b. Added 2026-11-27, after seeing 5.2b (`run_restit_followup.sh`,
+`sweep_restit2`).** e = 0.7, 0.8 and 0.95 at µg = 0.15 and 0.3 on packings 1-2,
+and e = 0.9 on packings 3-4 at the same frictions: 144 runs, same deck and
+protocol as §5.2. e = 0.95 was added because glass beads, the usual
+laboratory grain, lie near it. It is expected to lose more cold temperatures
+to unjamming, and a cell left with fewer than four jammed temperatures is
+reported VOID.
+
+*Question*: does n change steadily with e, or only near e = 1?
+*Statistic*: the weighted slope of n against e over e ≤ 0.8 alone, per
+friction, at a common Θ₀, as in §5.2.
+*Pass*: |slope| < 2σ, meaning the dependence is confined to nearly elastic
+grains. Reported as 5.2c, beside the slope over all values of e.
+*Expectation*, formed after seeing 5.2b and so not a prediction: pass, because
+n at e = 0.1 and 0.5 agrees within 0.1σ at µg = 0.3.

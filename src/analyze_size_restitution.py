@@ -176,6 +176,22 @@ def main():
         report('SECTION 5.2b RESTITUTION AT mu_g = 0.3   (added after the plan)',
                R, (0.3,), 'e', lambda v: v)
 
+    # Amendment 8 (2026-11-27, after seeing 5.2b): e = 0.7, 0.8, 0.95 and two
+    # more packings at e = 0.9, at mu_g = 0.15 and 0.3, in sweep_restit2. The
+    # pre-stated question is whether n changes steadily with e or only near
+    # e = 1: the weighted slope over e <= 0.8 alone, |slope| < 2 sigma meaning
+    # the dependence is confined to nearly elastic grains.
+    R2 = cells('sweep_restit2', RXE, 'e')
+    if R2:
+        F = {k: list(v) for k, v in R.items() if k[1] in (0.15, 0.3)}
+        for k, v in R2.items():
+            F.setdefault(k, []).extend(v)
+        mus = tuple(m for m in (0.15, 0.3) if has(F, m))
+        report('SECTION 5.2c RESTITUTION, ALL VALUES   (Amendment 8)',
+               F, mus, 'e', lambda v: v)
+        report('SECTION 5.2c TEST: e <= 0.8 ONLY   (Amendment 8; PASS = confined to e >= 0.9)',
+               {k: v for k, v in F.items() if k[0] <= 0.8 + 1e-9}, mus, 'e', lambda v: v)
+
 
 if __name__ == '__main__':
     main()

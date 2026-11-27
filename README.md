@@ -28,7 +28,7 @@ figures.
 |---|---|
 | `src/` | Everything that runs: LAMMPS input decks (`in.*`), campaign drivers (`run_*.sh`), analysis and figure code (`*.py`), and the derived per-cell tables (`*.csv`). Flat on purpose, because the scripts resolve data files relative to the working directory. |
 | `paper/` | Bibliography and figures. The LaTeX source is added at submission. |
-| `ANALYSIS_PROTOCOL.md` | The pre-registered analysis plan and its seven dated amendments. |
+| `ANALYSIS_PROTOCOL.md` | The pre-registered analysis plan and its eight dated amendments. |
 
 Inside `src/`, the entry points are:
 
@@ -116,7 +116,7 @@ in units of the shear time.
 `ANALYSIS_PROTOCOL.md` was written 2026-08-19, before the queued campaigns
 produced data. For each campaign it fixes the statistic, the decision
 threshold, the predicted outcome, and the conditions that would count as fatal
-to the main result. Seven dated amendments follow, each stating what changed
+to the main result. Eight dated amendments follow, each stating what changed
 and why; two record results that were later withdrawn.
 
 This is worth reading before the analysis code. Several choices in the code
