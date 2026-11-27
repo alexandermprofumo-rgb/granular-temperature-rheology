@@ -153,16 +153,28 @@ def main():
         base.setdefault(float(m.group('mu')), []).append(q)
     extra = {mg: (4000.0, base[mg]) for mg in (0.0, 0.15, 0.3, 1.0) if mg in base}
 
+    # Frictional N = 16000 runs were added after the plan (run_gaps_overnight.sh,
+    # 2026-11-26). The sections that existed before keep their N set, so their
+    # verdicts are unchanged; the extension is reported on its own in 5.1c.
+    S_plan = {k: v for k, v in S.items() if k[1] == 0.0 or k[0] <= 8000}
+    has = lambda C, mg: any(abs(k[1] - mg) < 1e-9 for k in C)
+
     report('SECTION 5.1  FINITE SIZE   n vs ln N   (prediction on record: PASS)',
-           S, (0.0, 0.15, 1.0), 'N', np.log, extra)
+           S_plan, (0.0, 0.15, 1.0), 'N', np.log, extra)
     # mu_g = 0.3 was added after the analysis plan (run_finite_size_mu03.sh,
     # 2026-11-26), because most of the Letter's results are measured there.
     # It is reported separately so the pre-registered verdict above is unchanged.
-    if any(abs(k[1] - 0.3) < 1e-9 for k in S):
+    if has(S_plan, 0.3):
         report('SECTION 5.1b FINITE SIZE AT mu_g = 0.3   (added after the plan)',
-               S, (0.3,), 'N', np.log, extra)
+               S_plan, (0.3,), 'N', np.log, extra)
+    if any(k[0] > 8000 and k[1] > 0 for k in S):
+        report('SECTION 5.1c FRICTIONAL SIZES TO N = 16000   (added after the plan)',
+               S, tuple(m for m in (0.15, 0.3, 1.0) if has(S, m)), 'N', np.log, extra)
     report('SECTION 5.2  RESTITUTION   n vs e      (no prediction on record)',
            R, (0.0, 0.15, 1.0), 'e', lambda v: v)
+    if has(R, 0.3):
+        report('SECTION 5.2b RESTITUTION AT mu_g = 0.3   (added after the plan)',
+               R, (0.3,), 'e', lambda v: v)
 
 
 if __name__ == '__main__':
