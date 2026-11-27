@@ -158,7 +158,7 @@ def main():
     # mu_g = 0.3 was added after the analysis plan (run_finite_size_mu03.sh,
     # 2026-11-26), because most of the Letter's results are measured there.
     # It is reported separately so the pre-registered verdict above is unchanged.
-    if 0.3 in S:
+    if any(abs(k[1] - 0.3) < 1e-9 for k in S):
         report('SECTION 5.1b FINITE SIZE AT mu_g = 0.3   (added after the plan)',
                S, (0.3,), 'N', np.log, extra)
     report('SECTION 5.2  RESTITUTION   n vs e      (no prediction on record)',
