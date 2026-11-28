@@ -1,0 +1,17 @@
+==========================================================================
+3D FINITE SIZE   n vs ln N   (Amendment 8a, statistic of 5.1)
+==========================================================================
+     N=2000     n = +0.0485 +/- 0.0073   [11 setpoints]
+     N=4000     n = +0.0488 +/- 0.0056   [13 setpoints]
+     N=8000     n = +0.0464 +/- 0.0037   [11 setpoints]
+     N=16000    n = +0.0469 +/- 0.0021   [11 setpoints]
+  mu_g = 0.0:  slope = -0.0008 +/- 0.0028  (0.3 sigma)  chi2/dof 0.05   -> PASS   [Theta_0 = 1.89e-03]
+
+     N=2000     VOID (0 jammed setpoints)
+     N=4000     n = +0.2212 +/- 0.0126   [11 setpoints]
+     N=8000     n = +0.2191 +/- 0.0140   [11 setpoints]
+     N=16000    n = +0.2205 +/- 0.0117   [11 setpoints]
+  mu_g = 0.3:  slope = -0.0005 +/- 0.0124  (0.0 sigma)  chi2/dof 0.01   -> PASS   [Theta_0 = 5.22e-04]
+
+  VERDICT: PASS (2/2 frictions within 2 sigma)
+
