@@ -1,4 +1,5 @@
-"""A fourth validity gate: is the packing still JAMMED?
+"""Adds a fourth validity gate that drops setpoints where the packing has unjammed, and
+reports the constraint list under three thresholds.
 
 nfit's three gates check the barostat, fixed-I, and thermostat control. None of
 them notices the packing coming apart. Across the extended frictionless window

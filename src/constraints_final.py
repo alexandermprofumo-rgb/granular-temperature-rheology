@@ -1,4 +1,5 @@
-"""The constraint list, final: steady state + jamming gate + calibrated errors.
+"""Builds the final constraint table under one policy for steady state, the jamming gate
+and calibrated errors.
 
 Every number here comes from one policy so the results are internally
 consistent:

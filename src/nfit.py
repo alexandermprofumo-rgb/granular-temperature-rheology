@@ -1,5 +1,5 @@
-"""
-nfit -- the single source of truth for fitting the exponent n.
+"""Fits the exponent n with setpoint gating, adaptive-degree local slopes and a
+calibrated jackknife error. Every analysis uses this one fitting path.
 
 WHY THIS EXISTS. n has been computed in this project by at least six code
 paths (ncurve, gate_and_fit, analyze_anomaly, analyze_master, and inline

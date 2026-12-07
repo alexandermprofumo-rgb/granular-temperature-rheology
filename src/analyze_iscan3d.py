@@ -1,4 +1,5 @@
-"""The 3D inertial-number scan: is the FORM failure dimension-dependent?
+"""Runs the separability test on the 3D inertial-number scan to check whether the form
+failure depends on dimension.
 
 WHY THIS EXISTS. The paper's title claim is that mu*Theta^n = F(I) is not
 always valid, and its strongest leg is the FORM leg -- Theta and I are not

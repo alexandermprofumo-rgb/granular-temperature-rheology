@@ -1,4 +1,5 @@
-"""Three arms in I: the FORM test that two arms could not do.
+"""Tests the form of the Theta and I dependence with three inertial-number arms a decade
+apart.
 
 analyze_separability.py showed mu*Theta^n = F(I) is not separable -- n falls
 with I -- and that the fall looked multiplicative, n = n_0(mu_g) * I^k with a

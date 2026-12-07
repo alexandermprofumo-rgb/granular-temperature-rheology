@@ -1,4 +1,5 @@
-"""Regenerate every figure from current data. No hardcoded numbers anywhere.
+"""Regenerates all six paper figures from the sweep data and the chan_*.csv caches, and
+prints the numbers each panel uses.
 
 Everything here is computed from the sweeps and the chan_*.csv caches at run
 time, and the numbers used are printed alongside each panel so they can be

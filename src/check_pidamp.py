@@ -1,4 +1,5 @@
-"""Reproduce constraint 10 -- 'n is independent of thermostat coupling'.
+"""Reproduces constraint 10, that n does not depend on thermostat coupling, from the
+run_openq.sh campaign.
 
 Built from
 run_openq.sh: t_damp in {0.125 ... 4.0} (32x), mu_g in {0.1, 0.3, 1.0}, eight
