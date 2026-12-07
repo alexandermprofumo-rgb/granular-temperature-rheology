@@ -99,7 +99,7 @@ I used Anthropic's Claude (Opus 5) during the project for the following:
 
 Outside the contributions documented here, I carried out the research independently. I formulated the research question, developed the theoretical framework, designed the original simulation campaigns, wrote simulation and analysis software, developed mathematical and statistical methods, verified the results and drew the physical conclusions.
 
-AI assistance was also used in preparing the README.
+An earlier draft of this README was written with Claude; the current text was written by me.
 
 ### Software contributions
 
