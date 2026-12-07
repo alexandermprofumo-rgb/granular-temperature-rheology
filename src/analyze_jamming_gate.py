@@ -1,27 +1,10 @@
 """Adds a fourth validity gate that drops setpoints where the packing has unjammed, and
 reports the constraint list under three thresholds.
 
-nfit's three gates check the barostat, fixed-I, and thermostat control. None of
-them notices the packing coming apart. Across the extended frictionless window
-the coordination number falls monotonically with Theta -- 2D Z: 4.10 -> 3.00,
-3D Z: 6.38 -> 3.83 -- so the warm setpoints are progressively UNJAMMING, and
-"n rising with Theta" there is the approach to unjamming rather than a property
-of dense-flow rheology. At the warm end 3D returns n = 0.160 +/- 0.020, which
-is 0.3 sigma from 1/6, at Z = 4.4 in a system that needs Z = 6 to be rigid.
-
-The pre-existing grids are exposed too: the production 2D grid runs to
-Tgran = 0.03 (Z = 3.87 < 4) and the 3D grid to Tgran = 0.12 (Z = 5.20 < 6).
-(Inferred -- the old decks did not write Z to the thermo, so this cannot be
-checked directly on them. At strain 0.12 the packing has dilated less, so the
-old Z is probably somewhat higher at the same setpoint.)
-
-WHICH THRESHOLD? Isostaticity is friction-dependent: 2D counting gives
-Z_iso = 4 frictionless (1 constraint per contact, 2 DOF per grain) and
-Z_iso = 3 for non-sliding frictional contacts (2 constraints, 3 DOF); in 3D,
-6 and 4. Rather than pick one, this reports the constraint list under three
-thresholds and shows the movement.
-
-Usage:  python3 analyze_jamming_gate.py
+The coordination number falls with Theta (2D Z from 4.10 to 3.00, 3D from 6.38 to 3.83),
+so at the warm setpoints a rising n reflects unjamming rather than dense-flow rheology.
+The isostatic count depends on friction, so the list is reported under three thresholds.
+Run with python3 analyze_jamming_gate.py.
 """
 import glob
 import os
@@ -50,7 +33,7 @@ def cells(d):
 
 
 def jammed_setpoints(runs, zmin):
-    """Setpoints surviving nfit's gates AND with mean Z >= zmin."""
+    """Setpoints surviving nfit's gates and with mean Z >= zmin."""
     Ts, byT = nfit.surviving_setpoints(runs)
     keep = []
     for t in Ts:
@@ -164,7 +147,7 @@ def majority_rule_audit(sweeps=None, z=None):
 
     Sec. II.D of the manuscript states that filtering runs without the majority
     rule removes 5 sub-isostatic runs and wrongly admits 10 marginal setpoints.
-    That was a docstring in nfit.py and nothing computed it; this does.
+    This function computes those numbers.
 
     A setpoint is "wrongly admitted" when a minority of its runs are jammed, so
     run-filtering alone would keep it on the strength of that minority while the
@@ -203,7 +186,7 @@ def majority_rule_audit(sweeps=None, z=None):
     print('MAJORITY RULE: what run-filtering alone would do')
     print('=' * 78)
     print(f'  surveyed {total} runs across {len(sweeps)} gated sweeps')
-    # The manuscript quotes the removals against the runs of the ONE scan they
+    # The manuscript quotes the removals against the runs of the one scan they
     # occur in, not against the whole survey, so that denominator has to be
     # printed here or it is a number with no source.
     print(f'  {"sweep":<20}{"runs surveyed":>15}{"sub-isostatic":>15}')

@@ -1,33 +1,9 @@
-"""Emit the manifest of the production set: which runs the paper analyses.
+"""Writes the manifest of the production set, the runs the paper analyses.
 
-WHY THIS EXISTS. The log archive holds every campaign run for the project,
-including exploratory and superseded ones. The paper analyses a subset. Without
-a manifest a reader cannot tell which subset, and the run count in the text is
-unverifiable. This writes the list.
-
-The production set is the sweeps enumerated in Sec. II.B. Everything else in
-the archive is exploratory, superseded, or a tier-3 contact-dump campaign whose
-logs are not used for any figure or constraint.
-
-A RUN COUNTS ONLY IF IT FINISHED. An earlier version counted every log file in
-a production directory, which put two runs into the published total that never
-produced data: the frictionless athermal cells at restitution 0.9 stop at step
-zero with "Too many neighbor bins", because without a bath the packing does not
-stay dense and the barostat inflates the box. Logs without the DONE marker are
-now listed separately rather than counted.
-
-THREE COUNTS DESCRIBE THE SAME ARCHIVE, and every one of them has been quoted
-somewhere. They are printed together here with their definitions so that the
-paper, the README and the data deposit can quote one of them deliberately:
-files in the tarball, run logs across all directories, and run logs inside
-sweep_* directories.
-
-Run it with the archive unpacked alongside, as for the figure scripts:
-
-    tar -xf lammps-logs.tar.xz
-    python3 make_manifest.py
-
-Writes derived/manifest.csv and prints the totals that Sec. II.B quotes.
+Only logs with the DONE marker count, and unfinished logs are listed separately. Prints
+the three run counts quoted in different places (files in the tarball, run logs in all
+directories, run logs in sweep_* directories). Run it with the log archive unpacked
+alongside, as for the figure scripts. Writes derived/manifest.csv.
 """
 import csv
 import glob

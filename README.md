@@ -134,6 +134,8 @@ AI assistance was also used in preparing the README.
 
 Smaller edits by Claude, meaning interpreter selection, script-relative paths, output directories, missing-data guards and docstring corrections: `src/jk_calib.py`, `src/jk_calib2.py`, `src/jackknife_null_test.py`, `src/rb_tautology.py`, `src/analyze_tier1.py`, `src/analyze_strong_weak.py`, `src/analyze_ktgrid.py`, `src/build_master_table.py`, `src/analyze_jamming_gate.py`, `src/check_3dconv.py`, `src/check_iscan.py`, `src/check_pidamp.py`, `src/run_bigN.sh`, `src/run_finite_size.sh`, `src/run_levers_steady.sh`, `src/run_stiff3d.sh`.
 
+In December 2026 Claude also shortened the file summaries and edited comments and docstrings for style in `src/make_paper_figures.py`, `src/constraints_final.py`, `src/nfit.py`, `src/analyze_iscan3.py`, `src/analyze_iscan3d.py`, `src/analyze_jamming_gate.py`, `src/check_pidamp.py` and `src/make_manifest.py`. The code in those files is unchanged.
+
 #### Files written by the author
 
 The following source files were written by me. Generated data, figures and other non-code artifacts are not included in this inventory. Files receiving AI-assisted modifications are documented separately above.

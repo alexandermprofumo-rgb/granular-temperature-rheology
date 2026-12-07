@@ -1,14 +1,9 @@
 """Reproduces constraint 10, that n does not depend on thermostat coupling, from the
 run_openq.sh campaign.
 
-Built from
-run_openq.sh: t_damp in {0.125 ... 4.0} (32x), mu_g in {0.1, 0.3, 1.0}, eight
-Theta setpoints, three seeds, all at Pconf = 10 so Pi_damp = t_damp*sqrt(10).
-
-This is the null that RETRACTS the first campaign's Tier 0-A, so its POWER is
-the whole result.  Reported three ways: with nfit's inflated 'tot', with stat
-alone, and with the calibrated systematic (jackknife excess over its own null
-expectation).
+The campaign varies t_damp over a 32x range at mu_g = 0.1, 0.3 and 1.0 and Pconf = 10.
+This null retracts the first campaign's Tier 0-A, so its power is reported three ways,
+with nfit's tot, with stat alone, and with the calibrated systematic.
 """
 import numpy as np
 import nfit

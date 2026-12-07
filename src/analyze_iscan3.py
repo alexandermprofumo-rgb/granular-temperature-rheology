@@ -1,31 +1,11 @@
 """Tests the form of the Theta and I dependence with three inertial-number arms a decade
 apart.
 
-analyze_separability.py showed mu*Theta^n = F(I) is not separable -- n falls
-with I -- and that the fall looked multiplicative, n = n_0(mu_g) * I^k with a
-common k = -0.267 +/- 0.050. With two arms that was a CONSISTENCY check only:
-one k per friction, exactly determined, nothing left over to test the shape.
-
-sweep_iscan2 is now complete, so there are three arms a decade apart:
-
-    slow   gdot = 3.162e-4   I = 1.000e-4   sweep_iscan2
-    mid    gdot = 1.0e-3     I = 3.162e-4   sweep_steady2d
-    fast   gdot = 3.162e-3   I = 1.000e-3   sweep_iscan2
-
-Three points, two parameters, so each friction now has ONE degree of freedom
-against the power law -- the form is falsifiable for the first time.
-
-FOUR TESTS, in increasing strength:
-
-  T1  is n constant in I?          separability of the published relation.
-                                   chi^2 on 2 dof per friction.
-  T2  is ln n linear in ln I?      the n = n_0 I^k law. chi^2 on 1 dof.
-  T3  is k common across friction? multiplicative separation of mu_g and I.
-  T4  is ln mu linear in ln I?     whether F(I) is itself a power law, which
-                                   the published form does not require but
-                                   which every mu(I) rheology assumes.
-
-Usage:  python3 analyze_iscan3.py
+The arms are sweep_iscan2 at I = 1e-4 and 1e-3 and sweep_steady2d at I = 3.16e-4, so
+the n = n_0 I^k law has one degree of freedom left per friction. T0 is the pre-registered
+separability test. T1 asks whether n is constant in I, T2 whether ln n is linear in ln I,
+T3 whether k is common across friction and T4 whether ln mu is linear in ln I.
+Run with python3 analyze_iscan3.py.
 """
 import numpy as np
 
@@ -56,8 +36,8 @@ def load(pattern, rx):
 def gated(runs, window=None):
     """Jamming-gated setpoints, optionally restricted to a Theta window.
 
-    THE WINDOW MATTERS. mu(Theta) is curved -- a cubic is required in several
-    cells -- so the quadratic's slope at Theta_0 depends on the RANGE fitted,
+    The window matters. mu(Theta) is curved (a cubic is required in several
+    cells), so the quadratic's slope at Theta_0 depends on the range fitted,
     not only on Theta_0. Comparing arms fitted over different Theta ranges
     therefore mixes a real I-dependence with a fitting-window artefact. Every
     arm here is fitted over the same shared window.
@@ -79,8 +59,8 @@ def gated(runs, window=None):
 def wlsq(x, y, e, deg=1):
     """Weighted polynomial fit; returns coefficients, their errors, chi2, dof.
 
-    Errors come from the supplied per-point errors and are NEVER rescaled by
-    the residuals -- the project's standing policy, and the reason chi2 here
+    Errors come from the supplied per-point errors and are never rescaled by
+    the residuals. That is the project's standing policy, and the reason chi2 here
     is a real goodness-of-fit statistic rather than 1 by construction.
     """
     x = np.asarray(x, float); y = np.asarray(y, float); e = np.asarray(e, float)
@@ -158,7 +138,7 @@ def main():
                           e=np.array(es), lm=np.array(ms), lme=np.array(mes),
                           T0=Tuse, pools=pools, win=(lo, hi)))
 
-        # MODEL-FREE two-point log-slope per arm, and within sub-windows. No
+        # Model-free two-point log-slope per arm, and within sub-windows. No
         # fitting, so no window or degree argument is available against it. A
         # monotonic dependence on I means slow > mid > fast; at a null cell the
         # slow-minus-fast difference should not hold one sign across
@@ -195,8 +175,8 @@ def main():
         print('no cell has all three arms.')
         return
 
-    # --------------------------------------------------------------- T0
-    # THE PRE-REGISTERED TEST, and the only Theta_0-FREE one.
+    # T0
+    # The pre-registered test, and the only one free of Theta_0.
     #
     # ANALYSIS_PROTOCOL section 5.3 asks for "a shared exponent against free
     # per-arm quadratics (nested F-test), and the RMS penalty of the ansatz per
@@ -206,12 +186,12 @@ def main():
     # entries had been chosen. This is the test that was promised, it is
     # stronger, and it cannot be steered by Theta_0:
     #
-    #   M_sep   arm-specific offsets, ONE common shape   (separable: 5 params)
+    #   M_sep   arm-specific offsets, one common shape   (separable: 5 params)
     #   M_full  a free quadratic per arm                 (9 params)
     #
     # and, inside the quadratic family, the joint hypothesis beta = gamma = 0.
-    # beta alone is a statement AT a Theta_0; beta and gamma together are not.
-    # Both are reported on all points and again on setpoint MEANS, which is
+    # beta alone is a statement at a Theta_0; beta and gamma together are not.
+    # Both are reported on all points and again on setpoint means, which is
     # cluster-robust against the two seeds sharing a setpoint.
     from scipy import stats
 
@@ -265,14 +245,14 @@ def main():
     print('  Separability requires BOTH beta = 0 and gamma = 0. "RMS penalty" is')
     print('  the factor by which the separable ansatz inflates the residual.')
 
-    # ------------------------------------------------- T0 under two variants
-    # The window used above is computed BEFORE the jamming cutoff, so the cutoff
+    # T0 under two variants
+    # The window used above is computed before the jamming cutoff, so the cutoff
     # then removes different targets from different arms and the ranges actually
     # fitted differ at their ends.  Sec. V B of the paper reports the same test
     # twice more, once with every arm cut to the intersection of what survives
     # and once with a cubic replacing the quadratic, and quotes the least
-    # favourable of the three as the bound.  Those six numbers had no source
-    # until this block; only the first column was ever printed.
+    # favourable of the three as the bound.  This block prints all six
+    # numbers.
     def _joint_p(rec, q):
         """p for the hypothesis that every L*u^j interaction vanishes."""
         u = np.array([r[2] for r in rec])
@@ -291,7 +271,7 @@ def main():
     def _points(c, intersected):
         """One record per run, over the shared window or over its intersection.
 
-        c['win'] is computed BEFORE the jamming cutoff, so the arms end up
+        c['win'] is computed before the jamming cutoff, so the arms end up
         fitted over ranges that differ at the ends.  The intersected variant
         recomputes the window from what actually survives the cutoff in each
         arm, which is narrower and is the conservative reading.
@@ -336,10 +316,10 @@ def main():
               f' {_joint_p(x, 3):>20.1e} {f"{len(w)} / {len(x)}":>18}')
     print('  The bound the paper claims is the least favourable of the three.')
 
-    # ------------------------------------------------------------ T1 pooled
+    # T1 pooled
     # Restricting every arm to the shared window is correct but expensive: it
     # cuts 10-12 setpoints to 6 and inflates the per-arm errors 3-4x. The
-    # efficient version fits all three arms JOINTLY on the in-window points,
+    # efficient version fits all three arms jointly on the in-window points,
     #     ln mu = a + s*L + b*u + beta*(L*u) + c*u^2 + gamma*(L*u^2),
     # L = ln(I/I_mid), so beta = -dn/dlnI directly, with errors setpoint-
     # jackknifed and calibrated exactly as in fit_local_sys.
@@ -357,15 +337,14 @@ def main():
                         u.append(np.log(r['Theta'] / c['T0']))
                         y.append(np.log(r['mu']))
                         L.append(np.log(I / 3.162e-4))
-                        # One jackknife group per temperature TARGET, shared
+                        # One jackknife group per temperature target, shared
                         # by all three arms.  The arms are run on the same
                         # packings over the same grid of targets, so a target
                         # is the correlated unit, and deleting it from one arm
                         # at a time understates how far the fit leans on it.
                         # This is the grouping Sec. V's profile was computed
-                        # with (REFEREE_FINDINGS.md, round two, N1); an
-                        # earlier version of this block grouped per arm and
-                        # target, which inflates the errors at warm positions.
+                        # with. Grouping per arm and target instead inflates
+                        # the errors at warm positions.
                         grp.append(f'{round(r["Tgran"], 12)}')
         u = np.array(u); y = np.array(y); L = np.array(L); grp = np.array(grp)
         A = np.vstack([np.ones_like(u), L, u, L * u, u ** 2, L * u ** 2]).T
@@ -395,7 +374,7 @@ def main():
               f'{mv[1]:+.4f}+/-{mv[2]:.4f}   ({abs(mv[1])/mv[2]:.1f} sigma)')
     print('  separability requires dn/dlnI = 0 at every friction.')
 
-    # ------------------------------------------------------------------ T1
+    # T1
     print()
     print('=' * 78)
     print('T1   is n CONSTANT in I?   (per-arm fits, matched windows)')
@@ -409,7 +388,7 @@ def main():
               f' {chi2:>8.1f} {len(c["n"])-1:>5} '
               f'{"CONSTANT" if chi2 < 6.0 else "NOT CONSTANT":>12}')
 
-    # ------------------------------------------------------------------ T2
+    # T2
     print()
     print('=' * 78)
     print('T2   is  n = n_0 I^k  ?   3 points, 2 parameters -> 1 dof, falsifiable')
@@ -429,7 +408,7 @@ def main():
               f' {chi2:>11.2f} {"OK" if chi2 < 3.84 else "REJECTED":>10}')
     print('  (chi2 > 3.84 is p < 0.05 on 1 dof)')
 
-    # ------------------------------------------------------------------ T3
+    # T3
     if len(kk) >= 2:
         kk = np.array(kk); kke = np.array(kke); w = 1 / kke ** 2
         kb = float((w * kk).sum() / w.sum()); kbe = float(1 / np.sqrt(w.sum()))
@@ -442,7 +421,7 @@ def main():
               f'   chi2/dof = {c2/max(dof,1):.2f} on {dof} dof')
         print(f'  -> if common, the friction-only object is n * I^{-kb:+.3f}.')
 
-    # ------------------------------------------------------------------ T4
+    # T4
     print()
     print('=' * 78)
     print('T4   is F(I) itself a power law?   ln mu linear in ln I')

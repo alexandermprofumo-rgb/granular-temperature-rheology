@@ -1,31 +1,10 @@
 """Runs the separability test on the 3D inertial-number scan to check whether the form
 failure depends on dimension.
 
-WHY THIS EXISTS. The paper's title claim is that mu*Theta^n = F(I) is not
-always valid, and its strongest leg is the FORM leg -- Theta and I are not
-separable, so no value of n rescues the relation. As of the 2026-08-25 audit
-that leg was 2D ONLY: every 3D run in the project sat at a single shear rate,
-I = 3.24e-4, which leaves the dimension dependence of the form failure
-untested.
-
-sweep_iscan3d supplies the two outer arms, sharing sweep_steady3d's packings so
-that the existing campaign IS the middle arm and all three are paired:
-
-    slow   gdot = 3.162e-4   I = 1.0e-4    sweep_iscan3d
-    mid    gdot = 1.0e-3     I = 3.16e-4   sweep_steady3d
-    fast   gdot = 3.162e-3   I = 1.0e-3    sweep_iscan3d
-
-THE TEST IS ANALYSIS_PROTOCOL Amendment 3: the pre-registered nested F-test
-(shared shape against free per-arm quadratics) and the Theta_0-INDEPENDENT
-beta = gamma = 0 test, both on all points and on setpoint means. Separability
-is a statement about the whole window, not about one Theta_0, and the 2D
-presentation that quoted dn/dlnI at three positions in the window is not
-repeated here.
-
-Prediction on record (Amendment 5b, before the data existed): fails at
-mu_g = 0.3, holds at mu_g = 0, as in 2D.
-
-Usage:  python3 analyze_iscan3d.py
+sweep_iscan3d supplies the slow and fast arms (I = 1e-4 and 1e-3) on the packings of
+sweep_steady3d, which is the middle arm. The tests are the nested F-test and the
+beta = gamma = 0 test of ANALYSIS_PROTOCOL Amendment 3. Amendment 5b predicted failure
+at mu_g = 0.3 and separability at mu_g = 0. Run with python3 analyze_iscan3d.py.
 """
 import numpy as np
 from scipy import stats
@@ -147,7 +126,7 @@ def main():
                 Fn = ((r1 - r2) / (p2 - p1)) / (r2 / (n - p2))
                 nested = (Fn, 1 - stats.f.cdf(Fn, p2 - p1, n - p2),
                           np.sqrt(r1 / max(r2, 1e-300)))
-        # T1: is n CONSTANT across the arms? Same statistic as analyze_iscan3's
+        # T1: is n constant across the arms? Same statistic as analyze_iscan3's
         # T1 block, which had no 3D counterpart. Sec. V.B quotes both
         # dimensions, and at mu_g = 0 they disagree, so the 3D value has to be
         # computed here rather than by hand.
@@ -189,9 +168,7 @@ def main():
                   + f'{v["slow"]-v["fast"]:>12.4f}')
         print()
 
-    # The 2D comparison is NOT reproduced here. It was, as three hardcoded
-    # F and p values, and they drifted out of date against the script that
-    # computes them. Run analyze_iscan3.py for the 2D column.
+    # The 2D comparison is not reproduced here. Run analyze_iscan3.py for the 2D column.
     print('For the 2D column, run analyze_iscan3.py.')
 
 

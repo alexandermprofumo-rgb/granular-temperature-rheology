@@ -1,43 +1,11 @@
 """Fits the exponent n with setpoint gating, adaptive-degree local slopes and a
 calibrated jackknife error. Every analysis uses this one fitting path.
 
-WHY THIS EXISTS. n has been computed in this project by at least six code
-paths (ncurve, gate_and_fit, analyze_anomaly, analyze_master, and inline
-variants) with different gate thresholds and different temperature windows.
-They disagree. Worse, the disagreement is not visible in the quoted errors:
-at Pconf=10, mu_g=0.1, fitting 4 setpoints gives n = 0.1669 +/- 0.0096 and
-fitting 7 gives 0.1865 +/- 0.0116 -- the same simulations, the same gates, a
-shift of 2.0x the statistical error. mu(Theta) has real curvature, so the
-fitted slope depends on which part of the curve you sample.
-
-Every published number must therefore come from ONE policy, and must carry a
-SYSTEMATIC error alongside the statistical one.
-
-THE POLICY
-Gates (all per-SETPOINT, never per-run -- gating individual runs against a
-global median lets members of a deviant setpoint survive and can flip a
-fitted n negative):
-
-  1. fixed-I      |<I>_t / median(<I>) - 1| <= I_TOL. The method assumes I is
-                  constant while Theta is scanned; the coldest setpoint
-                  violates this in every sweep (I high by 6-35%).
-  2. thermostat   max_t(<Theta>_t / T_t) <= 1, and <Theta>_t strictly
-                  increasing in T_t. Otherwise the fit's x-axis is not the
-                  controlled variable.
-  3. barostat     std(P)/mean(P) <= P_TOL per setpoint (pressure scans only;
-                  at P=2 the packing sits at the rigid-grain jamming point
-                  and the barostat hunts, std/mean > 4).
-
-Systematic error: a jackknife over SETPOINTS. Refit dropping each surviving
-setpoint in turn; sigma_sys is the RMS deviation of those refits from the
-full fit, scaled by sqrt(k-1) as for a standard jackknife. This directly
-measures the window sensitivity that the statistical error omits, and it is
-the number that must be quoted.
-
-Cross-sweep comparisons must additionally use a COMMON window: call
-fit_n(..., restrict_to=<set of Tgran>) with the intersection of the sweeps'
-setpoints, otherwise the comparison inherits the systematic as a bias rather
-than an error.
+Earlier code paths used different gates and windows and disagreed by up to twice the
+statistical error, because mu(Theta) is curved and the fitted slope depends on the
+window. Gates (fixed I, thermostat control, barostat) apply per setpoint, never per run,
+and a setpoint jackknife supplies the systematic error. Cross-sweep comparisons should
+pass restrict_to with the setpoints the sweeps share.
 """
 import glob
 import os
@@ -105,39 +73,38 @@ def surviving_setpoints(runs, i_tol=I_TOL, p_tol=P_TOL, restrict_to=None,
                         z_min=None):
     """Apply the gates; return the sorted list of surviving Tgran.
 
-    z_min -- OPT-IN per-RUN jamming filter, added 2026-08-28. Drops individual
-    runs whose measured Z is below the isostatic count, BEFORE any setpoint
-    statistic is formed. Default None preserves the previous behaviour exactly.
+    z_min is an opt-in per-run jamming filter. It drops individual
+    runs whose measured Z is below the isostatic count, before any setpoint
+    statistic is formed. The default None leaves it off.
 
-    WHY THIS ONE GATE MAY BE PER-RUN, when the module header says gates never
-    are. That rule exists because the I and thermostat gates are RELATIVE: they
+    Why this one gate may be per run, when the module header says gates never
+    are. That rule exists because the I and thermostat gates are relative: they
     compare a setpoint against a global median, so applying them per run lets
     members of a deviant setpoint survive and can flip a fitted n negative. The
-    jamming gate is not relative. Z >= D+1 is an ABSOLUTE physical statement --
+    jamming gate is not relative. Z >= D+1 is an absolute physical statement.
     below it the packing is not rigid, and its "friction" is not the same
     quantity being fitted. That statement is
     true of a single run whatever its partners did, so per-run is the correct
     granularity and the setpoint mean was a coarsening.
 
-    WHAT IT CATCHES. Surveyed over all 531 gated 2D+3D production runs, exactly
-    4 are sub-isostatic while their setpoint mean still clears the gate -- all
+    What it catches. Surveyed over all 531 gated 2D+3D production runs, exactly
+    4 are sub-isostatic while their setpoint mean still clears the gate, all
     in 2D. Three are at the coldest setpoint Tgran = 5e-4, where least agitation
     leaves a pack able to stick in an under-coordinated metastable state; the
     fourth is a boundary case at Tgran = 3e-3 and is marked below. (The
-    manuscript says three for this reason; do not "correct" it from an earlier
-    version of this comment, which said all four.)
+    manuscript says three for this reason.)
 
         mu_g = 0.1   seed 2   Z = 2.63 vs partners ~4.08   mu +19.1%
         mu_g = 0.15  seed 1   Z = 2.61 vs partners ~4.06   mu +26.5%
         mu_g = 1.0   seed 1   Z = 2.64 vs partners ~3.91   mu +24.0%
         mu_g = 1.0   seed 3   Z = 2.99 vs mean 3.00        mu  -1.5%  (boundary)
 
-    Those runs sit at the coldest Theta -- the highest-leverage end of the
-    fitted range -- so a single one distorts the whole curve. With three seeds
+    Those runs sit at the coldest Theta, the highest-leverage end of the
+    fitted range, so a single one distorts the whole curve. With three seeds
     and an adaptive fit they took mu_g = 0.1 to n = 0.041 +/- 0.175 and flipped
     mu_g = 1.0 negative. 3D has none.
 
-    THIS IS CONDITIONING ON AN OUTCOME and must be reported as such: we keep
+    This is conditioning on an outcome and must be reported as such: we keep
     runs that jammed and discard runs that did not. The justification is that
     the unjammed run is not a measurement of the target quantity at all, which
     is the same argument that justifies the gate existing in the first place.
@@ -146,15 +113,15 @@ def surviving_setpoints(runs, i_tol=I_TOL, p_tol=P_TOL, restrict_to=None,
     for r in runs:
         byT.setdefault(round(r['Tgran'], 12), []).append(r)
     if z_min is not None:
-        # Per-run filter PLUS a majority rule, and the second half is not
+        # Per-run filter plus a majority rule, and the second half is not
         # optional. Filtering runs alone cherry-picks: at a setpoint straddling
         # the threshold it keeps whichever realisation landed a hair above and
         # admits a state the mean gate correctly rejected. Surveyed over all ten
         # sweeps, run-filtering alone removes 4 genuinely bad runs and wrongly
-        # admits 10 such setpoints -- more harm than good. Computed by
+        # admits 10 such setpoints, more harm than good. Computed by
         # analyze_jamming_gate.majority_rule_audit(); do not edit by hand.
         #
-        # So: a setpoint survives only if a STRICT MAJORITY of its runs are
+        # So: a setpoint survives only if a strict majority of its runs are
         # jammed, and it then carries just those runs. A minority surviving is
         # the unjamming signal the setpoint gate exists to catch, not a bad
         # realisation to prune. All 10 wrongly-admitted setpoints are 1-of-2 or
@@ -177,11 +144,11 @@ def surviving_setpoints(runs, i_tol=I_TOL, p_tol=P_TOL, restrict_to=None,
               max(np.mean([r['Pm'] for r in byT[t]]), 1e-30) <= p_tol]
     if len(Ts) < 3:
         return [], byT
-    # fixed-I FIRST. Order matters: a setpoint can be both I-deviant and
+    # fixed-I first. Order matters: a setpoint can be both I-deviant and
     # Theta-anomalous, and if monotonicity is tested first the whole cell is
     # discarded instead of the one bad setpoint. Seen in 3D at mu_g=0.05 and
     # 0.1, where the coldest setpoint has Theta/Tgran = 0.41 and 0.75 against
-    # ~0.04 elsewhere (thermostat not in control) AND I high by 7-22%. The I
+    # ~0.04 elsewhere (thermostat not in control) and I high by 7-22%. The I
     # gate removes it cleanly; testing monotonicity first threw away two of
     # the eight core 3D cells silently.
     Im = {t: np.mean([r['I'] for r in byT[t]]) for t in Ts}
@@ -204,7 +171,7 @@ def fit_n(runs, i_tol=I_TOL, p_tol=P_TOL, restrict_to=None):
     """Return dict(n, stat, sys, tot, k, setpoints) or None.
 
     sys is a setpoint jackknife: the window sensitivity that the statistical
-    error does not contain, and the reason two honest analyses of the same
+    error does not contain, and the reason two analyses of the same
     runs have disagreed by 2 sigma.
     """
     Ts, byT = surviving_setpoints(runs, i_tol, p_tol, restrict_to)
@@ -279,16 +246,16 @@ def fmt(res):
     return s + f"  [{res['k']} setpoints]"
 
 
-# LOCAL exponent at a reference temperature.
+# Local exponent at a reference temperature.
 #
-# mu(Theta) is not a power law -- the local slope rises with Theta (17/21
+# mu(Theta) is not a power law. The local slope rises with Theta (17/21
 # cells, p=0.0072). A single n fitted over a window is therefore a
 # window-average, and different windows legitimately disagree by more than
 # the statistical error. That ambiguity is what sank most of the quantitative
 # claims.
 #
 # The fix is not to remove the curvature (it is physical) but to stop
-# averaging over it: fit a quadratic in log-log and quote the LOCAL slope at
+# averaging over it: fit a quadratic in log-log and quote the local slope at
 # a stated reference temperature,
 #
 #     ln mu = a + b ln Theta + c (ln Theta)^2
@@ -298,7 +265,7 @@ def fmt(res):
 # with data in the ordinary way. The curvature c is itself reported: it is a
 # physical result, not a nuisance.
 #
-# Theta_0 MUST lie inside every cell being compared, or the comparison is an
+# Theta_0 must lie inside every cell being compared, or the comparison is an
 # extrapolation. common_theta0() enforces that.
 
 def fit_local(runs, theta0, i_tol=I_TOL, p_tol=P_TOL, restrict_to=None,
@@ -311,13 +278,13 @@ def fit_local(runs, theta0, i_tol=I_TOL, p_tol=P_TOL, restrict_to=None,
     gated_ts: skip gating and use exactly these setpoints. fit_local_sys uses
     it so that a jackknife replicate really is "the full sample minus one
     setpoint". Re-gating each replicate recomputes the median inside the
-    fixed-I gate, which can silently drop a SECOND setpoint and turn the
+    fixed-I gate, which can silently drop a second setpoint and turn the
     jackknife into a mixture of leave-one-out and leave-two-out.
     """
     if gated_ts is not None:
         Ts = list(gated_ts)
         byT = {}
-        # z_min must be honoured here too: gated_ts freezes WHICH SETPOINTS are
+        # z_min must be honoured here too: gated_ts freezes which setpoints are
         # used, not which runs within them. Skipping it would let a
         # sub-isostatic run back into every jackknife replicate. Uses the same
         # majority rule as surviving_setpoints, or a replicate would disagree
@@ -340,7 +307,7 @@ def fit_local(runs, theta0, i_tol=I_TOL, p_tol=P_TOL, restrict_to=None,
     m = (th > 0) & (mu > 0) & np.isfinite(th) & np.isfinite(mu)
     if m.sum() < 5:
         return None
-    x = np.log(th[m]) - np.log(theta0)   # centre on theta0 so b IS the slope
+    x = np.log(th[m]) - np.log(theta0)   # centre on theta0 so b is the slope
     y = np.log(mu[m])
     A = np.vstack([np.ones_like(x), x, x ** 2]).T
     c, *_ = np.linalg.lstsq(A, y, rcond=None)
@@ -354,13 +321,13 @@ def fit_local(runs, theta0, i_tol=I_TOL, p_tol=P_TOL, restrict_to=None,
                 theta0=float(theta0))
 
 
-# ADAPTIVE degree. The quadratic was introduced because a straight line in
-# log-log is inadequate -- mu(Theta) is curved, so a window-averaged n depends
+# Adaptive degree. The quadratic was introduced because a straight line in
+# log-log is inadequate: mu(Theta) is curved, so a window-averaged n depends
 # on the window. That same argument does not stop at second order, and it was
 # checked: a cubic term is significant at p < 0.003 in 3D at every mu_g >= 0.2
 # (d = -0.03 to -0.05) and in 2D across the crossing band mu_g = 0.06-0.13
 # (d = +0.02 to +0.03, p < 0.06). Where a cubic is needed, the quadratic's
-# curvature is itself a window average -- which is exactly why the curvature
+# curvature is itself a window average, which is exactly why the curvature
 # zero-crossing moved from 0.103 to 0.145 when the fit was restricted to the
 # upper half of the Theta range.
 #
@@ -385,7 +352,7 @@ def fit_local_adaptive(runs, theta0, max_deg=4, alpha=0.05,
     'deg' is the degree actually selected, and must be reported: a result that
     only holds at one fixed degree is a result about the fit, not the physics.
 
-    NOTE: fit_local_sys cannot calibrate the jackknife for this estimator (the
+    Note: fit_local_sys cannot calibrate the jackknife for this estimator (the
     null factor assumes a fixed quadratic design), so it falls back to the raw,
     uncalibrated jackknife here. That is conservative, and it is why the
     adaptive fit stays a cross-check rather than the reported number.
@@ -417,9 +384,9 @@ def fit_local_adaptive(runs, theta0, max_deg=4, alpha=0.05,
     y = np.log(mu[m])
 
     # force_deg: skip selection and fit exactly this degree. Used by
-    # fit_local_sys to FREEZE the degree across jackknife replicates. Without
-    # it each leave-one-out refit re-selects its own degree -- measured on the
-    # real cells, 8 of 16 flip -- so the jackknife spread mixes a window
+    # fit_local_sys to freeze the degree across jackknife replicates. Without
+    # it each leave-one-out refit re-selects its own degree (on the real
+    # cells, 8 of 16 flip), so the jackknife spread mixes a window
     # systematic with a model-class change, and no fixed-design null describes
     # it. Freezing makes the design constant across replicates, which is the
     # condition _jk_null_factor_A assumes; the cost of selection is then quoted
@@ -488,16 +455,16 @@ def _jk_null_factor_A(A, groups, idx):
 
 
 def _jk_null_factor(x, groups):
-    """E[sigma_jk] / sigma_stat for a quadratic slope, under a TRUE model.
+    """E[sigma_jk] / sigma_stat for a quadratic slope, under a true model.
 
     The setpoint jackknife is not a systematic. It is a variance estimator, and
-    on data with no window systematic at all it still returns something -- about
+    on data with no window systematic at all it still returns something, about
     1.3x the OLS error for these designs. Adding that in quadrature to stat
     inflates every error bar by ~1.6x for nothing, and (worse) makes null
     results and self-consistency checks look better than they are.
 
     The null expectation is exactly computable, no Monte Carlo needed. Both the
-    full fit and each leave-one-setpoint-out refit are LINEAR in y:
+    full fit and each leave-one-setpoint-out refit are linear in y:
 
         n = -c.y            n_(g) = -c_g.y
 
@@ -507,7 +474,7 @@ def _jk_null_factor(x, groups):
         E[sigma_jk^2] = (k-1)/k * sigma^2 * sum_g ||c_g - c||^2
 
     Returning that as a ratio to sigma_stat makes it a pure property of the
-    DESIGN (which setpoints, how many seeds at each) -- independent of the
+    design (which setpoints, how many seeds at each), independent of the
     noise level, and deterministic.
     """
     return _jk_null_factor_deg(x, groups, 2)
@@ -517,39 +484,39 @@ def _jk_null_factor_deg(x, groups, deg):
     """The same null, for a polynomial design of arbitrary degree.
 
     _jk_null_factor hardcodes the quadratic. The adaptive estimator may sit at
-    degree 3 or 4, and its jackknife then has a different null -- higher, since
+    degree 3 or 4, and its jackknife then has a different null, which is higher since
     more parameters means the leave-one-out coefficient vectors move further.
     Using the quadratic null there would under-subtract and overstate the
-    systematic; using no null at all (the previous behaviour) over-subtracts
-    nothing and overstates it far more.
+    systematic; using no null at all
+    overstates it far more.
     """
     A = np.vander(np.asarray(x, float), deg + 1, increasing=True)
     return _jk_null_factor_A(A, groups, 1)
 
 
 def fit_local_sys(runs, theta0, fn=None, calibrate=True, **kw):
-    """fit_local plus a CALIBRATED setpoint-jackknife systematic on n(theta_0).
+    """fit_local plus a calibrated setpoint-jackknife systematic on n(theta_0).
 
-    WHY A SYSTEMATIC IS NEEDED. n(theta_0) has no window ambiguity only if the
-    fitted model is ADEQUATE over the window, and it is not everywhere: in 3D a
+    Why a systematic is needed. n(theta_0) has no window ambiguity only if the
+    fitted model is adequate over the window, and it is not everywhere: in 3D a
     cubic is required at every mu_g >= 0.2. Quoting stat alone there understates
     the error.
 
-    WHY IT MUST BE CALIBRATED. The raw jackknife has a large null expectation
-    (see _jk_null_factor) -- roughly 1.3 x stat on these designs -- so a raw
+    Why it must be calibrated. The raw jackknife has a large null expectation
+    (see _jk_null_factor), roughly 1.3 x stat on these designs, so a raw
     sys/stat near 1 means nothing was found. Measured against its own null:
-    seven of the eight core 2D cells fall BELOW it (there is no detectable
+    seven of the eight core 2D cells fall below it (there is no detectable
     window systematic in 2D at all), while 3D above mu_g = 0.1 shows a real
     excess of 0.009-0.036. Quoting the raw jackknife inflated every 2D error by
     up to 1.6x, which weakened the positive claims and flattered the nulls.
 
-    So the reported systematic is the EXCESS over the null:
+    So the reported systematic is the excess over the null:
 
         sys = sqrt(max(sys_raw^2 - sys_null^2, 0))
 
-    Fields: sys_raw (what the old code returned), sys_null (the noise floor),
-    sys (the excess, quoted), tot = hypot(stat, sys), and sys_ok -- False when
-    no systematic could be formed, which callers MUST check rather than
+    Fields: sys_raw (the uncalibrated jackknife), sys_null (the noise floor),
+    sys (the excess, quoted), tot = hypot(stat, sys), and sys_ok, False when
+    no systematic could be formed, which callers must check rather than
     silently receiving tot == stat.
     """
     fn = fn or fit_local
@@ -557,7 +524,7 @@ def fit_local_sys(runs, theta0, fn=None, calibrate=True, **kw):
     if full is None:
         return None
     # If the caller froze the setpoint list itself, the jackknife must be taken
-    # over THAT list, not over a freshly-gated one -- and gated_ts must be
+    # over that list, not over a freshly-gated one, and gated_ts must be
     # stripped from kw2 or it is supplied twice below (TypeError).
     if kw.get('gated_ts') is not None:
         byT = {}
@@ -571,9 +538,9 @@ def fit_local_sys(runs, theta0, fn=None, calibrate=True, **kw):
     kw2 = {k: v for k, v in kw.items()
            if k not in ('restrict_to', 'gated_ts')}
 
-    # FREEZE THE DEGREE across replicates (adaptive estimator only). Each
+    # Freeze the degree across replicates (adaptive estimator only). Each
     # leave-one-out refit would otherwise re-select its own degree, and 8 of
-    # 16 real cells flip -- so sigma_jk would mix a window systematic with a
+    # 16 real cells flip, so sigma_jk would mix a window systematic with a
     # model-class change and no fixed-design null would describe it. Frozen,
     # the design is constant across replicates, which is the condition
     # _jk_null_factor_A assumes. The cost of selection is then reported
@@ -584,7 +551,7 @@ def fit_local_sys(runs, theta0, fn=None, calibrate=True, **kw):
 
     vals = []
     for drop in Ts:
-        # gated_ts: leave-one-out on the FROZEN gate decision (see fit_local)
+        # gated_ts: leave-one-out on the frozen gate decision (see fit_local)
         r = fn(runs, theta0, gated_ts=[t for t in Ts if t != drop],
                min_k=3, **rep_kw)
         if r:
@@ -613,7 +580,7 @@ def fit_local_sys(runs, theta0, fn=None, calibrate=True, **kw):
     else:
         sys, ok = np.nan, False
 
-    # THE DEGREE SYSTEMATIC, quoted separately rather than folded in. The
+    # The degree systematic, quoted separately rather than folded in. The
     # audit found model selection moves n by 1.7-3.7x the quoted error in five
     # of eight 3D cells, and that this sits outside the error budget. It now
     # has a number: the largest shift in n from refitting the same data at the
@@ -649,7 +616,7 @@ def common_theta0(cell_runs, **kw):
             los.append(min(th)); his.append(max(th))
     if not los:
         return None
-    lo, hi = max(los), min(his)          # the INTERSECTION
+    lo, hi = max(los), min(his)          # the intersection
     if hi <= lo:
         return None
     return float(np.sqrt(lo * hi)), (lo, hi)

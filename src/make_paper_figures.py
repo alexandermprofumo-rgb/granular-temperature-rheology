@@ -1,19 +1,9 @@
 """Regenerates all six paper figures from the sweep data and the chan_*.csv caches, and
 prints the numbers each panel uses.
 
-Everything here is computed from the sweeps and the chan_*.csv caches at run
-time, and the numbers used are printed alongside each panel so they can be
-quoted in text without re-deriving them.
-
-Figures, in the order written:
-  fig2_drift, fig3_velprof, fig4_rheology, fig5_jamming   the Sec. II checks
-  fig2_curvature    mu(Theta) in log-log -- why n is not an exponent
-  fig3_frictionless the exclusion, and its finite-size convergence
-  fig4_ncurve       n(mu_g), both dimensions, with the divergence above mu_g~0.2
-  fig5_channels     the three-channel decomposition, both dimensions
-  fig6_chinull      n_c and n_n against chi; n itself does not collapse
-
-Usage:  python3 make_paper_figures.py
+Writes fig2_drift, fig3_velprof, fig4_rheology and fig5_jamming for Sec. II, then
+fig2_curvature, fig3_frictionless, fig4_ncurve, fig5_channels and fig6_chinull.
+Run with python3 make_paper_figures.py.
 """
 import csv
 import glob
@@ -28,8 +18,7 @@ import matplotlib.pyplot as plt
 
 # Figures are drawn at the width they are printed at, 7.1 in across two
 # columns, so nothing is scaled down in LaTeX and a 9 pt label stays 9 pt on
-# the page against 10 pt body text.  Before this they were drawn 10.5-13 in
-# wide and shrank by 35-45%.
+# the page against 10 pt body text.
 plt.rcParams.update({'font.size': 9, 'axes.labelsize': 9, 'axes.titlesize': 9,
                      'xtick.labelsize': 8, 'ytick.labelsize': 8,
                      'legend.fontsize': 8, 'figure.dpi': 400})
@@ -60,7 +49,7 @@ def cells(d, rx):
 
 
 def jammed(runs, zmin=ZMIN):
-    # zmin must drive BOTH the per-run filter and the setpoint mean test.
+    # zmin must drive both the per-run filter and the setpoint mean test.
     # Passing ZMIN to the filter while mean-testing at `zmin` would gate 3D
     # runs at the 2D floor.
     Ts, byT = nfit.surviving_setpoints(runs, z_min=zmin)
@@ -89,13 +78,13 @@ T0 = float(np.sqrt(max(los) * min(his)))
 print(f'common Theta_0 = {T0:.4e}')
 OUT['Theta0'] = T0
 
-# PRIMARY ESTIMATOR (Amendment 6). These are the n(mu_g) values the paper
+# Primary estimator (Amendment 6). These are the n(mu_g) values the paper
 # quotes, so they must come from the adaptive-degree fit, not the fixed
 # quadratic that fit_local_sys falls back to when fn is omitted. The two
 # disagree materially in 3D: the peak sits at mu_g = 0.2 under the adaptive
 # fit and at 0.3 under the quadratic.
 #
-# NOT changed to adaptive, deliberately: the finite-size series below and the
+# Not changed to adaptive, deliberately: the finite-size series below and the
 # matched-window comparison in panel (b). Both are fixed-degree in the scripts
 # they must agree with (analyze_size_restitution.py, which is pre-registered,
 # and constraints_final.py's window_sensitivity, quadratic unless --adaptive).
@@ -109,7 +98,7 @@ R3 = {m: nfit.fit_local_sys(D3[m], T0, fn=nfit.fit_local_adaptive,
 R2 = {k: v for k, v in R2.items() if v}
 R3 = {k: v for k, v in R3.items() if v}
 
-# THE COMBINED ERROR, matching constraints_final.py. 'tot' carries stat and the
+# The combined error, matching constraints_final.py. 'tot' carries stat and the
 # window systematic only; the degree systematic is reported separately by
 # fit_local_sys and must go in alongside it, or every significance in these
 # panels is overstated. With the adaptive fit the omission is large: 3D mu_g=0
@@ -140,7 +129,7 @@ a.set_xlabel(r'grain friction  $\mu_g$'); a.set_ylabel(r'$n(\Theta_0)$')
 a.set_title('(a)  the exponent against grain friction', fontsize=9, loc='left')
 a.legend(frameon=False, fontsize=9); a.set_ylim(-0.03, 0.33)
 
-# Panel (b) shows BOTH window treatments.  Comparing local slopes fitted over
+# Panel (b) shows both window treatments.  Comparing local slopes fitted over
 # different Theta ranges mixes a real difference with a fitting artefact, and
 # for these pairs the two treatments give opposite readings.  Plotting only the
 # own-window series would assert a result the paper withdraws.
@@ -171,7 +160,7 @@ def matched_pair(m):
         if own is None or mat is None:
             return None
         out[tag] = (own, mat)
-    # Conservative errors in BOTH columns, per ANALYSIS_PROTOCOL Amendment 2:
+    # Conservative errors in both columns, per ANALYSIS_PROTOCOL Amendment 2:
     # restricting the window costs setpoints, which raises the jackknife null
     # and truncates the calibrated excess to zero, making the matched error
     # spuriously smaller than the unmatched one.  The raw jackknife has no such
@@ -342,7 +331,7 @@ o = np.argsort(mus2)
 mus2 = np.array(mus2)[o]; cc = np.array(cc)[o]; cn = np.array(cn)[o]; ct = np.array(ct)[o]
 # Signed lines, not a stacked area.  C_n is negative at mu_g = 1 and C_c is
 # negative at mu_g = 0; stackplot cannot render a negative component, and
-# clipping them to zero (as this did) leaves a stack that no longer sums to the
+# clipping them to zero leaves a stack that no longer sums to the
 # plotted total exactly where the sign change is the point being made.
 for arr, k, lab in ((cc, 'c', r'$C_c$ fabric'), (cn, 'n', r'$C_n$ normal force'),
                     (ct, 't', r'$C_t$ grip')):
@@ -379,12 +368,11 @@ for m, a, b_, c_ in zip(mus2, cc, cn, ct):
     print(f'   mu_g={m:<6g} C_c={a:+.4f}  C_n={b_:+.4f}  C_t={c_:+.4f}  '
           f'sum={a+b_+c_:+.4f}')
 
-# ---- the Theta regime, per cell, over the window actually fitted.
-# A range of "70-2000x the shear-generated m(gdot d)^2" and "8-46x the affine
-# shear velocity" holds only for the 2D FRICTIONAL cells. The frictionless baselines -- which carry constraints 1, 2 and 2b and
-# the whole frictional-origin reframe -- run to 2.8e4 (2D) and 4.1e4 (3D), and
-# 3D frictional cells to ~1e4. Computed here so the paragraph can never again
-# be written from memory.
+# The Theta regime, per cell, over the window actually fitted. A range of "70-2000x the
+# shear-generated m(gdot d)^2" and "8-46x the affine shear velocity" holds only for the
+# 2D frictional cells. The frictionless baselines, which carry constraints 1, 2 and 2b
+# and the frictional-origin reading, run to 2.8e4 (2D) and 4.1e4 (3D), and 3D frictional
+# cells to ~1e4. Computed here so the paragraph quotes computed values.
 GD = 1.0e-3
 REG = {}
 for tag, DD, ZM in (('2D', D2, 3.0), ('3D', D3, 4.0)):   # Z >= D+1 per dimension
@@ -411,13 +399,13 @@ json.dump(OUT, open('figure_numbers.json', 'w'), indent=1)
 print('\nnumbers cached to figure_numbers.json')
 
 # fig6_chinull     channels against chi
-# WAS "the positive result: n_c and n_n collapse on chi". WITHDRAWN 2026-08-25.
+# Was "the positive result: n_c and n_n collapse on chi". Withdrawn 2026-08-25.
 # The chi2/dof values that made that claim (1.1 and 0.8) were hand-transcribed
 # and are not reproducible under any frame policy, fabric
-# weighting, gate or Theta_0 -- the best obtainable over 84 configurations is
+# weighting, gate or Theta_0. The best obtainable over 84 configurations is
 # 2.12, still failing. The pre-registered test now returns 0 passes in 32 pairs
 # in 2D and 0 in 32 in 3D. The figure is kept because the scatter about a
-# single n(chi) curve is worth SHOWING, but it is a null: chi is the least-bad
+# single n(chi) curve is worth showing, but it is a null: chi is the least-bad
 # organiser and it is not good enough.
 FILES = {'friction': 'chan_steady2d.csv', 'stiffness': 'chan_lev_E.csv',
          'pressure': 'chan_lev_P.csv', 'tangential': 'chan_lev_kt.csv'}
@@ -487,7 +475,7 @@ for a, key, lab in zip(ax, ('n_c', 'n_n', 'n_tot'),
         c = np.linalg.lstsq(A, yy, rcond=None)[0]
         gx = np.linspace(xx.min(), xx.max(), 60)
         a.plot(np.exp(gx), c[0] + c[1] * gx + c[2] * gx ** 2, 'k-', lw=1.3)
-        # quote the PRE-REGISTERED statistic, from the file the test wrote --
+        # quote the pre-registered statistic, from the file the test wrote,
         # not a second, ad-hoc one computed here. (This panel pools four levers;
         # the test pools two, so the numbers describe the same data differently
         # and both are stated.)
@@ -501,15 +489,15 @@ for a, key, lab in zip(ax, ('n_c', 'n_n', 'n_tot'),
                         f'trend {_tz:.1f}$\\sigma$\n{"PASSES" if _ok else "FAILS"}')
         except (OSError, ValueError, KeyError):
             pass
-        # headroom first, then place the block in the cleared strip: the
-        # curves peak mid-panel and the annotation used to sit on top of them
+        # headroom first, then place the block in the cleared strip so it
+        # stays clear of the curves, which peak mid-panel
         _l, _h = a.get_ylim()
         a.set_ylim(_l, _h + 0.55 * (_h - _l))
         a.text(.04, .97, lbl, transform=a.transAxes, fontsize=6.5, va='top')
     a.set_xscale('log'); a.set_xlabel(r'$\chi$  (Coulomb-mobilized fraction)')
     a.set_title(lab, fontsize=8, loc='left')
 ax[0].set_ylabel('channel log-slope')
-# one shared legend under the title: per-axes it collided with the annotation
+# one shared legend under the title: a per-axes legend collides with the annotation
 _h, _l = ax[0].get_legend_handles_labels()
 fig.legend(_h, _l, frameon=False, fontsize=8, ncol=3,
            loc='upper center', bbox_to_anchor=(0.5, 0.93))
@@ -519,10 +507,8 @@ fig.suptitle('No microstructural variable organizes $n$ or its channels:\n'
 fig.tight_layout(rect=(0, 0, 1, 0.87)); fig.savefig('fig6_chinull.png', dpi=400)
 print('fig6  points per panel:', {k: len(v) for k, v in pts.items()})
 
-# Four single-column figures, one per subsection of Sec. II.  They were one
-# four-panel figure until a reviewer pointed out that its panels were discussed
-# in four different subsections.  Drawn at single-column width, 3.4 in, which is
-# the width they print at.
+# Four single-column figures, one per subsection of Sec. II, drawn at single-column
+# width, 3.4 in, which is the width they print at.
 _figs = {}
 for _k, _name in ((0, 'fig2_drift'), (1, 'fig5_jamming'),
                   (2, 'fig4_rheology'), (3, 'fig3_velprof')):
@@ -566,7 +552,7 @@ OUT['drift_old'] = float(old.mean()); OUT['drift_new'] = float(new.mean())
 
 for tag, D, iso, col in (('2D', D2, 4.0, C['2D']), ('3D', D3, 6.0, C['3D'])):
     m0 = 0.0
-    # DELIBERATELY UNGATED. This panel plots Z against Theta to SHOW the pack
+    # Deliberately ungated. This panel plots Z against Theta to show the pack
     # unjamming as it is heated; applying the jamming gate would remove exactly
     # the points the figure exists to display.
     Ts, byT = nfit.surviving_setpoints(D[m0])
@@ -579,11 +565,10 @@ ax[1].set_ylabel('Z (contacts per grain)')
 _l, _h = ax[1].get_ylim(); ax[1].set_ylim(_l - 0.22 * (_h - _l), _h)
 ax[1].legend(frameon=False, fontsize=8, loc='lower left')
 
-# Panel (c) held the finite-size series, which Fig. 3(a) already shows. It
-# carries mu(I) instead: a paper proposing a correction to mu(I) has to
-# establish that its simple shear reproduces mu(I) first. The athermal runs
-# are the ones to use, since there Theta is shear-generated as it is in the
-# literature rather than imposed.
+# Panel (c) carries mu(I), since Fig. 3(a) already shows the finite-size series. A paper
+# proposing a correction to mu(I) has to establish that its simple shear reproduces
+# mu(I) first. The athermal runs are the ones to use, since there Theta is shear-
+# generated as it is in the literature rather than imposed.
 RXN = (r'log\.nt_g(?P<g>[0-9.eE+-]+)_e(?P<e>[0-9.]+)'
        r'_mu(?P<mu>[0-9.]+)_s(?P<s>\d+)$')
 ath = {}
@@ -633,7 +618,7 @@ for mg in (0.15, 0.3):
 # the paper is shifted. The profiles are shipped in velprof/.
 RXP = r'prof\.mu(?P<mu>[0-9.]+)_T(?P<T>[0-9.eE+-]+)_s(?P<s>\d+)$'
 # the profiles ship with the code, so look beside the script as well as in the
-# run directory; panel (d) silently vanished once when only the latter was tried
+# run directory
 _vp = sorted(glob.glob('velprof/prof.*')) or sorted(glob.glob(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), 'velprof',
                  'prof.*')))
@@ -673,12 +658,11 @@ for (_fig, _), _name in _figs.values():
     _fig.savefig(f'{_name}.png', dpi=400)
 print('wrote', ', '.join(n for _, n in _figs.values()))
 print(f'fig1  drift old {old.mean():+.1%}  new {new.mean():+.1%}')
-# ---- the Theta regime, per cell, over the window actually fitted.
-# A range of "70-2000x the shear-generated m(gdot d)^2" and "8-46x the affine
-# shear velocity" holds only for the 2D FRICTIONAL cells. The frictionless baselines -- which carry constraints 1, 2 and 2b and
-# the whole frictional-origin reframe -- run to 2.8e4 (2D) and 4.1e4 (3D), and
-# 3D frictional cells to ~1e4. Computed here so the paragraph can never again
-# be written from memory.
+# The Theta regime, per cell, over the window actually fitted. A range of "70-2000x the
+# shear-generated m(gdot d)^2" and "8-46x the affine shear velocity" holds only for the
+# 2D frictional cells. The frictionless baselines, which carry constraints 1, 2 and 2b
+# and the frictional-origin reading, run to 2.8e4 (2D) and 4.1e4 (3D), and 3D frictional
+# cells to ~1e4. Computed here so the paragraph quotes computed values.
 GD = 1.0e-3
 REG = {}
 for tag, DD, ZM in (('2D', D2, 3.0), ('3D', D3, 4.0)):   # Z >= D+1 per dimension

@@ -1,14 +1,9 @@
 """Builds the final constraint table under one policy for steady state, the jamming gate
 and calibrated errors.
 
-Every number here comes from one policy so the results are internally
-consistent:
-  * strain 1.0 (0.5 equilibration + 0.5 measurement), not 0.12
-  * nfit's four gates: barostat, fixed-I, thermostat, and Z >= D+1 (jamming)
-  * the setpoint jackknife calibrated against its own null expectation
-  * one Theta_0 per comparison, common to every cell in it
-
-Usage:  python3 constraints_final.py
+Every number uses strain 1.0 (0.5 equilibration and 0.5 measurement), nfit's four gates,
+the setpoint jackknife calibrated against its own null, and one Theta_0 per comparison.
+Run with python3 constraints_final.py.
 """
 import glob
 import os
@@ -40,15 +35,15 @@ def cells(d):
 def jammed(runs, zmin):
     """Setpoints that survive the gates, with the jamming test applied twice.
 
-    PER RUN (z_min, added 2026-08-28): an individual run below the isostatic
+    Per run (z_min): an individual run below the isostatic
     count is discarded before any setpoint statistic is formed. Z >= D+1 is an
     absolute physical threshold, not a relative one, so it is meaningful per
-    run -- see nfit.surviving_setpoints. Four 2D runs out of 531 fail this
+    run (see nfit.surviving_setpoints). Four 2D runs out of 531 fail this
     while their setpoint mean passes, all at the coldest Tgran, and each
     carried mu 19-27% above its partners at the highest-leverage end of the fit.
 
-    PER SETPOINT (the mean test below): a setpoint where the pack has genuinely
-    unjammed is dropped entirely. Both tests are needed -- the first removes a
+    Per setpoint (the mean test below): a setpoint where the pack has genuinely
+    unjammed is dropped entirely. Both tests are needed. The first removes a
     bad realisation, the second removes a bad state.
     """
     Ts, byT = nfit.surviving_setpoints(runs, z_min=zmin)
@@ -70,7 +65,7 @@ def main():
     K = {tag: {m: jammed(C[m], D + 1) for m in CORE if m in C}
          for tag, (C, D, _) in S.items()}
 
-    # one Theta_0 common to every cell in BOTH dimensions
+    # one Theta_0 common to every cell in both dimensions
     pool, los, his = [], [], []
     for tag, (C, D, _) in S.items():
         for m in CORE:
@@ -84,23 +79,23 @@ def main():
     T0 = float(np.sqrt(max(los) * min(his)))
     print(f'common Theta_0 = {T0:.3e}   (jamming gate Z >= D+1)\n')
 
-    # ANALYSIS_PROTOCOL Amendment 6 (2026-08-26): the ADAPTIVE-degree fit is
-    # PRIMARY; the quadratic is the cross-check. Both are always printed.
+    # ANALYSIS_PROTOCOL Amendment 6 (2026-08-26): the adaptive-degree fit is
+    # primary; the quadratic is the cross-check. Both are always printed.
     #
-    # Why adaptive leads: a quadratic's slope at Theta_0 depends on the RANGE
+    # Why adaptive leads: a quadratic's slope at Theta_0 depends on the range
     # fitted when mu(Theta) is curved, and it is curved at up to 12.7 sigma per
     # cell. Adaptive degree removes the misspecification rather than working
-    # around it, and -- decisively -- it withdraws the dimension effect on OWN
+    # around it, and it withdraws the dimension effect on own
     # windows (chi2/dof 7.61 / 4.80) with no window matching at all, so the
     # conclusion does not rest on the more contestable operation.
     #
-    # THE COST, stated because it must be: fit_local_sys cannot calibrate the
+    # The cost is that fit_local_sys cannot calibrate the
     # setpoint jackknife for a variable-degree design (the analytic null
-    # assumes the fixed quadratic), so the adaptive column carries the RAW
+    # assumes the fixed quadratic), so the adaptive column carries the raw
     # jackknife, inflated ~1.1-1.8x relative to the calibrated excess. Its
-    # errors are conservative for two reasons at once -- a genuine one (more
+    # errors are conservative for two reasons at once, a genuine one (more
     # parameters) and a technical one (no calibration). An adaptive error and a
-    # quadratic error are NOT the same estimator; do not difference them.
+    # quadratic error are not the same estimator; do not difference them.
     FITS = (('adaptive', nfit.fit_local_adaptive), ('quadratic', nfit.fit_local))
     RR = {}
     for name, fn in FITS:
@@ -115,7 +110,7 @@ def main():
                                        z_min=D + 1)
                 if r:
                     RR[name][tag][m] = r
-    R = RR['adaptive']        # PRIMARY: every constraint below uses this
+    R = RR['adaptive']        # Primary: every constraint below uses this
 
     for tag, (C, D, pred) in S.items():
         print(f'=== {tag} ===   [PRIMARY adaptive | cross-check quadratic]')
@@ -128,9 +123,9 @@ def main():
                 print(f'{m:>6g}{len(K[tag].get(m, [])):>4}   too few jammed setpoints')
                 continue
             deg = ra.get('deg', 2)
-            # THE COMBINED ERROR. tot is stat + window systematic. sys_deg is
+            # The combined error. tot is stat + window systematic. sys_deg is
             # the model-selection systematic, held in its own column because
-            # the audit asked for it separately -- but a SIGNIFICANCE must use
+            # the audit asked for it separately, but a significance must use
             # both, or the number improves merely by relocating a systematic.
             # 3D mu_g = 0 is the worked example: tot alone reads 35.8 sigma,
             # tot with sys_deg reads 18.4.
@@ -171,18 +166,15 @@ def main():
             e2 = float(np.hypot(Rr[pk].get('comb', Rr[pk]['tot']), Rr[1.0].get('comb', Rr[1.0]['tot'])))
             line += f', fall {sig(Rr[pk]["n"]-Rr[1.0]["n"], e2):.1f} sigma'
         print(line)
-        # WINNER'S CURSE. The peak is the max over the sampled frictions, so
-        # both its height and its location are selected on noise. This was
-        # previously computed only in check_final.py, on ungated quadratic
-        # fits, and drifted out of date; it belongs here, on the same fits the
-        # constraint uses. The location distribution is the more important
-        # output: where it is not concentrated, the peak position is not a
-        # result and should not be quoted.
-        # Reported over TWO friction sets. The constraint list samples CORE;
-        # Fig. 4(a) plots every friction in the sweep, and in 3D the plotted
-        # set contains a cell (mu_g = 0.4) larger than the CORE maximum. Sec.
-        # IV.B quotes the plotted set, so both must be computed here or that
-        # sentence traces to nothing.
+        # Winner's curse. The peak is the max over the sampled frictions, so both its
+        # height and its location are selected on noise. It is computed here, on the
+        # same fits the constraint uses. The location distribution is the more important
+        # output: where it is not concentrated, the peak position is not a result and
+        # should not be quoted. Reported over two friction sets. The constraint list
+        # samples CORE; Fig. 4(a) plots every friction in the sweep, and in 3D the
+        # plotted set contains a cell (mu_g = 0.4) larger than the CORE maximum. Sec.
+        # IV.B quotes the plotted set, so both must be computed here or that sentence
+        # traces to nothing.
         C_all = S[tag][0]
         D_ = S[tag][1]
         R_all = {}
@@ -270,23 +262,23 @@ def main():
 def window_sensitivity(S, K, T0, fn=None):
     """The Theta-window systematic that the constraint list does not carry.
 
-    WHY. analyze_iscan3 establishes that with a curved mu(Theta) a quadratic's
-    slope at Theta_0 depends on the RANGE fitted, not only on Theta_0, and
+    Why. analyze_iscan3 establishes that with a curved mu(Theta) a quadratic's
+    slope at Theta_0 depends on the range fitted, not only on Theta_0, and
     therefore matches the Theta window across the I arms before comparing them.
     That argument does not stop at the I arms. The cells above are fitted over
-    their OWN windows -- 2D mu_g = 0 spans 84x, the 2D frictional cells ~20x,
-    3D mu_g = 0 spans 173x -- and then compared at one Theta_0.
+    their own windows (2D mu_g = 0 spans 84x, the 2D frictional cells ~20x,
+    3D mu_g = 0 spans 173x) and then compared at one Theta_0.
 
     Exact matching across the whole table is impossible: the window common to
     all sixteen cells is only 3.2x, which will not support a quadratic. So this
-    is pairwise -- for each comparison actually claimed, both cells are refit
-    over the range they share, at the SAME Theta_0, so the only thing that
+    is pairwise. For each comparison actually claimed, both cells are refit
+    over the range they share, at the same Theta_0, so the only thing that
     changes is the fitted range.
 
-    ERRORS HERE ARE DELIBERATELY CONSERVATIVE (stat and the RAW jackknife, not
+    Errors here are deliberately conservative (stat and the raw jackknife, not
     the calibrated excess). Restricting the window costs setpoints, which
-    raises the jackknife's null expectation and truncates the excess to zero --
-    at mu_g = 0.15 and 0.2 in 3D that makes the matched error SMALLER than the
+    raises the jackknife's null expectation and truncates the excess to zero.
+    At mu_g = 0.15 and 0.2 in 3D that makes the matched error smaller than the
     unmatched one and flatters the comparison. The raw jackknife has no such
     truncation, so the two columns are on the same footing.
     """
