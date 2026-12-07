@@ -2,57 +2,43 @@
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/alexandermprofumo-rgb/granular-temperature-rheology/blob/main/notebooks/reproduce_figures.ipynb)
 
-Simulation and analysis code for a study of how the effective friction of a
-dense granular flow depends on granular temperature at fixed inertial number,
-in two and three dimensions.
+Simulation and analysis code for my study of dense granular flow in two and three dimensions. I investigate how the effective friction μ_eff (shear stress divided by pressure) depends on granular temperature Θ and inertial number I, which characterize the fluctuating motion of grains and the dimensionless shear rate, respectively.
 
-The question is whether the two variables combine separably,
+The study tests whether the effects of these two variables can be separated through a constitutive relation of the form
 
-    mu_eff * Theta^n = F(I),
+$$\mu_{\mathrm{eff}}\Theta^n = F(I),$$
 
-and if so what the exponent `n` is. From 3282 discrete-element runs: they do
-not. Separability holds for frictionless grains and fails at every grain
-friction tested, and the local slope `n` is roughly an order of magnitude below
-the value a fabric-counting argument gives.
+and determines the local exponent $n$. Across 3,282 discrete-element simulations, separability holds for frictionless grains but fails at every nonzero grain friction tested. The measured local exponent is roughly an order of magnitude smaller than the prediction of a fabric-counting argument.
 
-**Paper:** *Grain friction breaks the separability of granular temperature and
-inertial number in dense granular flow.* A. Profumo. The manuscript source is
-added here at submission; `paper/` currently holds the bibliography and the
-figures.
+**Interactive simulation explorer:** [View the simulation results and individual run data](https://alexandermprofumo-rgb.github.io/research-demos/granular/)
 
----
+**Paper:** *Grain friction breaks the separability of granular temperature and inertial number in dense granular flow.* A. Profumo. The manuscript source is added here at submission; `paper/` currently holds the bibliography and the figures.
 
-## Layout
+## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src/` | Everything that runs: LAMMPS input decks (`in.*`), campaign drivers (`run_*.sh`), analysis and figure code (`*.py`), and the derived per-cell tables (`*.csv`). Flat on purpose, because the scripts resolve data files relative to the working directory. |
+| `src/` | LAMMPS input decks (`in.*`), campaign drivers (`run_*.sh`), analysis and figure code (`*.py`), and derived per-cell tables (`*.csv`). Scripts and data files share a directory because the scripts resolve data paths relative to the working directory. |
 | `paper/` | Bibliography and figures. The LaTeX source is added at submission. |
 | `ANALYSIS_PROTOCOL.md` | The pre-registered analysis plan and its eight dated amendments. |
 
-Inside `src/`, the entry points are:
+Principal scripts in `src/`:
 
 - `make_paper_figures.py` regenerates all six figures in the paper.
-- `constraints_final.py` the constraint table.
-- `nfit.py` gating, local-slope fits, the error model.
-- `analyze_iscan3.py`, `analyze_iscan3d.py` the separability tests, 2D and 3D.
-- `analyze_jamming_gate.py` the constraint list under three jamming thresholds.
-- `check_pidamp.py` the thermostat-coupling null.
-- `run_sweep.sh` and the other `run_*.sh` campaign drivers.
+- `constraints_final.py` generates the constraint table.
+- `nfit.py` implements gating, local-slope fits and the error model.
+- `analyze_iscan3.py`, `analyze_iscan3d.py` perform the separability tests in 2D and 3D.
+- `analyze_jamming_gate.py` generates the constraint list under three jamming thresholds.
+- `check_pidamp.py` performs the thermostat-coupling null test.
+- `run_sweep.sh` and the other `run_*.sh` files are campaign drivers.
 
-## Data, and what you need for what
+## Data availability
 
-Three tiers, because the raw output is far too large to distribute.
+Simulation data are available at three levels of detail.
 
-**1. Derived tables — in this repository, ~1 MB.**
-The `*.csv` files in `src/`. These hold per-cell fitted values and are what
-most of the analysis scripts consume.
+**1. Derived tables — included in this repository (~1 MB).** The CSV files in `src/` contain per-cell fitted values used by most of the analysis scripts.
 
-**2. LAMMPS logs — Zenodo, 93 MB compressed,
-[doi:10.5281/zenodo.22879491](https://doi.org/10.5281/zenodo.22879491).**
-9408 per-run `log.*` files holding the time series, across 45 directories.
-**The figure scripts need these**, not just the CSVs. Download the archive and
-unpack it inside `src/`:
+**2. LAMMPS logs — available on [Zenodo](https://doi.org/10.5281/zenodo.22879491) (93 MB compressed).** The archive contains 9,408 per-run log files across 45 directories, including the time series required by the figure scripts. Download the archive and unpack it inside `src/`:
 
 ```bash
 cd src
@@ -60,24 +46,15 @@ tar -xf /path/to/lammps-logs-v1.1.0.tar.xz   # restores sweep_*/log.* beside the
 python make_paper_figures.py
 ```
 
-**3. Raw dumps — not distributed, ~198 GB.**
-Per-run trajectory and per-contact dumps. Excluded by `.gitignore` and not
-deposited. They are needed only to recompute the logs and the derived tables
-from scratch, which means re-running the campaigns. Available from the author
-on request for a specific campaign.
+**3. Raw dumps — not distributed (~198 GB).** Per-run trajectory and per-contact records are excluded from the repository and Zenodo archive. They can be regenerated by re-running the simulation campaigns or obtained from the author on request for individual campaigns.
 
-Three scripts read the per-contact dumps directly and therefore need tier 3:
-`rb_tautology.py`, `analyze_tier1.py`, `analyze_strong_weak.py`. Without the
-dumps they fail rather than skipping. Nothing in the paper's figure or
-constraint pipeline depends on them.
+Three analysis scripts require the raw per-contact dumps: `rb_tautology.py`, `analyze_tier1.py` and `analyze_strong_weak.py`. These scripts cannot execute without the dumps but are not required to reproduce the paper's figures or constraint table.
 
 ## Reproducing the figures
 
-In a browser: open `notebooks/reproduce_figures.ipynb` in Colab with the badge
-at the top of this page. It downloads the log archive from Zenodo, rebuilds all
-ten figures and checks each one against the manuscript's copy. Locally:
+Open `notebooks/reproduce_figures.ipynb` in Colab using the badge above. The notebook downloads the simulation logs from Zenodo, regenerates the figures and compares them with the reference figures.
 
-Python 3.12+ with `numpy`, `scipy`, `matplotlib` (the pinned numpy needs 3.12).
+Python 3.12+ with numpy, scipy, matplotlib (the pinned numpy needs 3.12).
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -91,59 +68,42 @@ Figures are written into `src/`. No LAMMPS installation required.
 
 ## Re-running the simulations
 
-Requires a LAMMPS build with the `GRANULAR` package, with `lmp` on `PATH`.
+Requires a LAMMPS build with the GRANULAR package, with `lmp` on PATH.
 
 ```bash
 PY=/path/to/python ./src/run_sweep.sh
 ```
 
-Drivers take the interpreter from `$PY`, falling back to a project-local
-`.venv` and then to `python3`. Campaigns are long: comparing at equal strain
-makes step count scale as `1/gamma_dot`, so the slowest shear-rate arm costs ten
-times the fastest, and the full set is 3282 runs.
-The production set is listed run by run by `make_manifest.py`, which writes
-`src/derived/manifest.csv` once the log archive is unpacked. The archive also
-holds exploratory and superseded runs that no figure uses.
+Campaign drivers use the Python interpreter specified by `$PY`, falling back to the project's `.venv` and then to `python3`.
 
-Contact lifetimes are the one measurement the archive cannot reproduce. They
-come from per-contact records rather than from the logs, and those records are
-5.5 GB, so `src/derived/contact_lifetime.csv` carries the per-run summary the
-paper quotes: record count, mean and median contact duration, and the duration
-in units of the shear time.
+The production dataset consists of 3,282 simulations. Since simulations are compared at equal shear strain, the number of timesteps scales inversely with shear rate, making the slowest shear-rate arm ten times as computationally expensive as the fastest in timestep count.
 
-## The pre-registration
+`make_manifest.py` generates `src/derived/manifest.csv`, identifying every production run from the unpacked log archive. The archive also contains exploratory and superseded simulations not used in the figures.
 
-`ANALYSIS_PROTOCOL.md` was written 2026-08-19, before the queued campaigns
-produced data. For each campaign it fixes the statistic, the decision
-threshold, the predicted outcome, and the conditions that would count as fatal
-to the main result. Eight dated amendments follow, each stating what changed
-and why; two record results that were later withdrawn.
+Contact lifetime measurements cannot be reconstructed from the archived logs alone. The underlying per-contact records occupy 5.5 GB. Per-run summaries are provided in `src/derived/contact_lifetime.csv`, including record counts, mean and median contact durations, and durations normalized by the shear time.
 
-This is worth reading before the analysis code. Several choices in the code
-look arbitrary until you see they were fixed in advance, and a few are
-documented departures from the plan rather than the original design.
+## Pre-registered analysis protocol
 
-## AI use disclosure
+`ANALYSIS_PROTOCOL.md` was written on August 19, 2026, before the queued simulation campaigns produced data. For each campaign, it specifies the statistic, decision threshold, predicted outcome and conditions that would invalidate the main result.
 
-Anthropic's Claude (Opus 5) was used in preparing the code in this repository.
-It wrote and modified Python analysis and figure code, specifically the fitting
-module, the four data cutoffs, and the scripts that produce the paper's
-figures. It proposed the frozen-degree jackknife and the two-stage jamming
-cutoff, which the author adopted after review and which are recorded as
-Amendments 6 and 7 in `ANALYSIS_PROTOCOL.md`. It designed the stiffness grid
-that separates the inertial number from the contact time, wrote the LAMMPS
-decks and drivers for it and for the contact-lifetime runs, and wrote the
-analysis of both. It identified errors in earlier drafts of the analysis,
-including two results that were subsequently withdrawn, and it wrote several of
-the scripts that make previously undocumented claims reproducible.
+Eight dated amendments document subsequent methodological changes and their rationale, including two results that were later withdrawn. The protocol distinguishes analysis decisions established in advance from those introduced after examining the results.
 
-No LLM is listed as an author or co-author of this work.
+## Authorship and AI contributions
 
-The manuscript is not in this repository. It is added at submission, and it
-carries its own statement of how Claude was used in preparing it, in the
-acknowledgments. That statement covers the text; this one covers the code.
+I used Anthropic's Claude (Opus 5) during the project for the following:
 
-### Files substantially written or modified by Claude
+- Writing and modifying analysis and figure-generation code, including the fitting module and implementation of the four data cutoffs.
+- Proposing the frozen-degree jackknife and two-stage jamming cutoff, which I reviewed and adopted in Amendments 6 and 7 of `ANALYSIS_PROTOCOL.md`.
+- Designing the stiffness grid and writing the simulation and analysis code for the grid and contact-lifetime runs.
+- Identifying errors in earlier analyses and writing scripts to improve reproducibility. Two results were withdrawn following these checks.
+
+Outside the contributions documented here, I carried out the research independently. I formulated the research question, developed the theoretical framework, designed the original simulation campaigns, wrote simulation and analysis software, developed mathematical and statistical methods, verified the results and drew the physical conclusions.
+
+AI assistance was also used in preparing the README.
+
+### Software contributions
+
+#### Files substantially written or modified by Claude
 
 | File | Scope |
 |---|---|
@@ -172,16 +132,157 @@ acknowledgments. That statement covers the text; this one covers the code.
 | `src/stiffness_matched.py`, `src/damping_matched.py`, `src/levers_matched.py`, `src/frictionlaw_matched.py`, `src/kk_master.py` | the whole file, each |
 | `paper/lint.py` | the whole file |
 
-Smaller edits, meaning interpreter selection, script-relative paths, output
-directories, missing-data guards and docstring corrections: `src/jk_calib.py`,
-`src/jk_calib2.py`, `src/jackknife_null_test.py`, `src/rb_tautology.py`,
-`src/analyze_tier1.py`, `src/analyze_strong_weak.py`, `src/analyze_ktgrid.py`,
-`src/build_master_table.py`, `src/analyze_jamming_gate.py`,
-`src/check_3dconv.py`, `src/check_iscan.py`, `src/check_pidamp.py`,
-`src/run_bigN.sh`, `src/run_finite_size.sh`, `src/run_levers_steady.sh`,
-`src/run_stiff3d.sh`.
+Smaller edits by Claude, meaning interpreter selection, script-relative paths, output directories, missing-data guards and docstring corrections: `src/jk_calib.py`, `src/jk_calib2.py`, `src/jackknife_null_test.py`, `src/rb_tautology.py`, `src/analyze_tier1.py`, `src/analyze_strong_weak.py`, `src/analyze_ktgrid.py`, `src/build_master_table.py`, `src/analyze_jamming_gate.py`, `src/check_3dconv.py`, `src/check_iscan.py`, `src/check_pidamp.py`, `src/run_bigN.sh`, `src/run_finite_size.sh`, `src/run_levers_steady.sh`, `src/run_stiff3d.sh`.
 
-Files not listed above predate this work or were written by the author.
+#### Files written by the author
+
+The following source files were written by me. Generated data, figures and other non-code artifacts are not included in this inventory. Files receiving AI-assisted modifications are documented separately above.
+
+**Python analysis and validation**
+
+- `src/analyze_anis_levels.py`
+- `src/analyze_anomaly.py`
+- `src/analyze_channels_3d_half.py`
+- `src/analyze_channels_3d_steady.py`
+- `src/analyze_chi_at_theory.py`
+- `src/analyze_collapse_channels.py`
+- `src/analyze_collapse_pooled.py`
+- `src/analyze_crossing.py`
+- `src/analyze_crossings_steady.py`
+- `src/analyze_dynamical.py`
+- `src/analyze_exact_split.py`
+- `src/analyze_lev_E3d.py`
+- `src/analyze_levers_steady.py`
+- `src/analyze_master.py`
+- `src/analyze_peakshift.py`
+- `src/analyze_persistence_sweep.py`
+- `src/analyze_pichi.py`
+- `src/analyze_pressure_steady.py`
+- `src/analyze_rb.py`
+- `src/analyze_rb_3d.py`
+- `src/analyze_rb_fine.py`
+- `src/analyze_rb_signs.py`
+- `src/analyze_reorientation_sweep.py`
+- `src/analyze_separability.py`
+- `src/analyze_size3d.py`
+- `src/analyze_size_restitution.py`
+- `src/analyze_stiffness.py`
+- `src/analyze_sweep.py`
+- `src/analyze_sweep_3d.py`
+- `src/analyze_theta_rot.py`
+- `src/analyze_velprofile.py`
+- `src/analyze_vt_sweep.py`
+- `src/audit_pi_groups.py`
+- `src/check_misc.py`
+- `src/check_steady2.py`
+- `src/check_steady_campaign.py`
+- `src/check_strain.py`
+- `src/constraints_local.py`
+- `src/extract_channels.py`
+- `src/friction_law.py`
+- `src/gen_data.py`
+- `src/gen_data_3d.py`
+- `src/in.granular_2d_stiff.py`
+- `src/levers_local.py`
+- `src/recompute_constraints.py`
+- `src/replica_audit.py`
+- `src/revalidate.py`
+
+**Figure-generation scripts**
+
+- `src/make_channel_figure.py`
+- `src/make_collapse_figure.py`
+- `src/make_collapse_matched.py`
+- `src/make_constraint_figure.py`
+- `src/make_fig2_axis_variants.py`
+- `src/make_tier1_figures.py`
+- `src/make_two_lever_figure.py`
+
+**LAMMPS input decks**
+
+- `src/in.calib_Z_2d`
+- `src/in.contact_tracking_2d`
+- `src/in.contact_tracking_forces_2d`
+- `src/in.contact_tracking_forces_3d`
+- `src/in.granular_2d`
+- `src/in.granular_2d_frozenrot`
+- `src/in.granular_2d_nothermo`
+- `src/in.granular_2d_nothermo_ss`
+- `src/in.granular_2d_pichi`
+- `src/in.granular_2d_piscan`
+- `src/in.granular_2d_piscan_ss`
+- `src/in.granular_2d_sens`
+- `src/in.granular_2d_sens_ss`
+- `src/in.granular_2d_ss`
+- `src/in.granular_2d_ss_prof`
+- `src/in.granular_2d_stiff`
+- `src/in.granular_2d_stiff_ss`
+- `src/in.granular_3d`
+- `src/in.granular_3d_ss`
+- `src/in.granular_3d_stiff_ss`
+- `src/in.outofplane_check_2d`
+- `src/in.outofplane_check_2d_b`
+
+**Campaign drivers and execution utilities**
+
+- `src/daemonize.py`
+- `src/guard_power.sh`
+- `src/queue_3d.sh`
+- `src/queue_all.sh`
+- `src/queue_bigN.sh`
+- `src/queue_gaps_overnight.sh`
+- `src/queue_levers.sh`
+- `src/queue_restit_followup.sh`
+- `src/queue_size3d.sh`
+- `src/run_3d_converge.sh`
+- `src/run_3d_extend.sh`
+- `src/run_3d_setpoints.sh`
+- `src/run_anomaly.sh`
+- `src/run_crossing.sh`
+- `src/run_densify.sh`
+- `src/run_extra.sh`
+- `src/run_finite_size_mu03.sh`
+- `src/run_gaps_overnight.sh`
+- `src/run_iscan.sh`
+- `src/run_iscan_steady.sh`
+- `src/run_iscan_stiff.sh`
+- `src/run_iscan_stiff_E.sh`
+- `src/run_kappa_match.sh`
+- `src/run_ktgrid.sh`
+- `src/run_ktgrid_P10.sh`
+- `src/run_matched2d.sh`
+- `src/run_mu0_deep.sh`
+- `src/run_nothermo2b.sh`
+- `src/run_openq.sh`
+- `src/run_pichi.sh`
+- `src/run_pichi2.sh`
+- `src/run_piscan.sh`
+- `src/run_piscan_tighten.sh`
+- `src/run_pressure_lever.sh`
+- `src/run_protocol.sh`
+- `src/run_queue_audit2.sh`
+- `src/run_restit_followup.sh`
+- `src/run_restitution.sh`
+- `src/run_size3d.sh`
+- `src/run_steady_campaign.sh`
+- `src/run_steadystate.sh`
+- `src/run_stiffness.sh`
+- `src/run_sweep.sh`
+- `src/run_sweep_3d.sh`
+- `src/run_tracking_forces_3d.sh`
+- `src/run_tracking_forces_sweep.sh`
+- `src/run_tracking_kt.sh`
+- `src/run_tracking_matched.sh`
+- `src/run_tracking_stiff.sh`
+- `src/run_velprofile.sh`
+- `src/run_vt_sweep.sh`
+- `src/verify_sweep.sh`
+
+**Additional notebook**
+
+- `notebooks/reproduce_figures.ipynb`
+
+No LLM is listed as an author or co-author of this work.
 
 ## Citing
 
