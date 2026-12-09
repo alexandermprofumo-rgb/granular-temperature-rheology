@@ -38,11 +38,11 @@ Simulation data are available at three levels of detail.
 
 **1. Derived tables — included in this repository (~1 MB).** The CSV files in `src/` contain per-cell fitted values used by most of the analysis scripts.
 
-**2. LAMMPS logs — available on [Zenodo](https://doi.org/10.5281/zenodo.22879491) (108 MB compressed).** The archive contains 9,862 per-run log files across 47 directories, including the time series required by the figure scripts. Download the archive and unpack it inside `src/`:
+**2. LAMMPS logs — available on [Zenodo](https://doi.org/10.5281/zenodo.25025945) (108 MB compressed).** The archive contains 9,862 per-run log files across 47 directories, including the time series required by the figure scripts. Download the archive and unpack it inside `src/`:
 
 ```bash
 cd src
-tar -xf /path/to/lammps-logs-v1.1.0.tar.xz   # restores sweep_*/log.* beside the code
+tar -xf /path/to/lammps-logs-v1.2.0.tar.xz   # restores sweep_*/log.* beside the code
 python make_paper_figures.py
 ```
 
@@ -60,7 +60,7 @@ Python 3.12+ with numpy, scipy, matplotlib (the pinned numpy needs 3.12).
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cd src
-tar -xf lammps-logs-v1.1.0.tar.xz       # tier 2, from Zenodo
+tar -xf lammps-logs-v1.2.0.tar.xz       # tier 2, from Zenodo
 python make_paper_figures.py
 ```
 
