@@ -31,6 +31,7 @@ SETS = [
     ('sweep_lev_kt',    'tangential stiffness scan'),
     ('sweep_size2d',    'system size scan'),
     ('sweep_restit',    'restitution scan'),
+    ('sweep_restit2',   'restitution follow-up'),
     ('sweep_lev_td',    'bath damping scan'),
     ('sweep_iscan2',    'shear rates, 2D'),
     ('sweep_iscan3d',   'shear rates, 3D'),

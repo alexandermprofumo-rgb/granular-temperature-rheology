@@ -30,6 +30,7 @@ PRODUCTION = [
     ('sweep_lev_td',    'bath damping scan'),
     ('sweep_iscan3d_stiff', 'shear rates at ten times the modulus, 3D'),
     ('sweep_tracker',   'contact lifetimes'),
+    ('sweep_restit2',   'restitution follow-up'),
 ]
 
 # log.lammps is LAMMPS' own scratch file, one per working directory, not a run.

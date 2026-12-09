@@ -8,7 +8,7 @@ The study tests whether the effects of these two variables can be separated thro
 
 $$\mu_{\mathrm{eff}}\Theta^n = F(I),$$
 
-and determines the local exponent $n$. Across 3,282 discrete-element simulations, separability holds for frictionless grains but fails at every nonzero grain friction tested. The measured local exponent is roughly an order of magnitude smaller than the prediction of a fabric-counting argument.
+and determines the local exponent $n$. Across 3,592 discrete-element simulations, separability holds for frictionless grains but fails at every nonzero grain friction tested. The measured local exponent is roughly an order of magnitude smaller than the prediction of a fabric-counting argument.
 
 **Interactive simulation explorer:** [View the simulation results and individual run data](https://alexandermprofumo-rgb.github.io/research-demos/granular/)
 
@@ -38,7 +38,7 @@ Simulation data are available at three levels of detail.
 
 **1. Derived tables — included in this repository (~1 MB).** The CSV files in `src/` contain per-cell fitted values used by most of the analysis scripts.
 
-**2. LAMMPS logs — available on [Zenodo](https://doi.org/10.5281/zenodo.22879491) (93 MB compressed).** The archive contains 9,408 per-run log files across 45 directories, including the time series required by the figure scripts. Download the archive and unpack it inside `src/`:
+**2. LAMMPS logs — available on [Zenodo](https://doi.org/10.5281/zenodo.22879491) (108 MB compressed).** The archive contains 9,862 per-run log files across 47 directories, including the time series required by the figure scripts. Download the archive and unpack it inside `src/`:
 
 ```bash
 cd src
@@ -76,7 +76,7 @@ PY=/path/to/python ./src/run_sweep.sh
 
 Campaign drivers use the Python interpreter specified by `$PY`, falling back to the project's `.venv` and then to `python3`.
 
-The production dataset consists of 3,282 simulations. Since simulations are compared at equal shear strain, the number of timesteps scales inversely with shear rate, making the slowest shear-rate arm ten times as computationally expensive as the fastest in timestep count.
+The production dataset consists of 3,592 simulations. Since simulations are compared at equal shear strain, the number of timesteps scales inversely with shear rate, making the slowest shear-rate arm ten times as computationally expensive as the fastest in timestep count.
 
 `make_manifest.py` generates `src/derived/manifest.csv`, identifying every production run from the unpacked log archive. The archive also contains exploratory and superseded simulations not used in the figures.
 
